@@ -60,4 +60,4 @@ jobs:
         run: |
           # The shared tests only (no adapter groups' tests, no slow tests).
           # Keep `-m` consistent with `addopts` in `pyproject.toml`.
-          uv run --no-sync pytest tests -r a -v -m "not magicc_ar6 and not slow"
+          uv run --no-sync pytest tests -r a -v -m "not magicc_ar6 and not ciceroscm and not slow"
