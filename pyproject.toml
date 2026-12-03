@@ -51,8 +51,14 @@ magicc-ar6 = [
     # Same minimum as pooch
     "requests>=2.19.0",
 ]
+ciceroscm = [
+    "ciceroscm>=2.1.3",
+    "openscm-units>=0.6.0",
+    "pint>=0.24.4",
+]
 full = [
     "openscm-runner[magicc-ar6]",
+    "openscm-runner[ciceroscm]",
 ]
 
 [dependency-groups]
@@ -171,11 +177,12 @@ addopts = [
     # and `.github/workflows/test-upstream-latest.yaml`.
     # Only one `-m` is used (the last one), so combine everything into one expression.
     "-m",
-    "not magicc_ar6 and not slow",
+    "not magicc_ar6 and not ciceroscm and not slow",
 ]
 markers = [
   "slow: slow tests (e.g. full ensembles), not run by default",
   "magicc_ar6: the MAGICC AR6 adapters' tests (they need MAGICC's AR6 setup, see docs/development/testing.md)",
+    "ciceroscm: the CICERO-SCM adapters' tests",
 ]
 
 
