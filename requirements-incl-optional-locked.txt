@@ -2,7 +2,7 @@
 #    uv export -o requirements-incl-optional-locked.txt --no-hashes --no-dev --no-emit-project --all-extras
 attrs==25.3.0
     # via pandas-openscm
-certifi==2026.10.18
+certifi==2026.5.20
     # via requests
 charset-normalizer==3.4.7
     # via requests
@@ -35,7 +35,7 @@ numpy==2.5.5 ; python_full_version >= '3.12'
     #   pandas-openscm
 openscm-units==0.6.3
     # via openscm-runner
-packaging==24.2
+packaging==26.4
     # via pooch
 pandas==2.3.3 ; python_full_version < '3.11'
     # via
@@ -55,7 +55,11 @@ pint==0.25.3 ; python_full_version == '3.11.*'
     # via openscm-units
 pint==0.26.2 ; python_full_version >= '3.12'
     # via openscm-units
-platformdirs==4.3.6
+platformdirs==4.12.4 ; python_full_version < '3.11'
+    # via
+    #   pint
+    #   pooch
+platformdirs==4.14.9 ; python_full_version >= '3.11'
     # via
     #   pint
     #   pooch
@@ -71,14 +75,14 @@ requests==2.34.2
     #   pooch
 six==1.17.0
     # via python-dateutil
-typing-extensions==4.12.2 ; python_full_version < '3.15'
+typing-extensions==4.12.2 ; python_full_version >= '3.11' and python_full_version < '3.15'
     # via
-    #   exceptiongroup
     #   flexcache
     #   flexparser
     #   pint
-typing-extensions==4.16.0 ; python_full_version >= '3.15'
+typing-extensions==4.16.0 ; python_full_version < '3.11' or python_full_version >= '3.15'
     # via
+    #   exceptiongroup
     #   flexcache
     #   flexparser
     #   pint
