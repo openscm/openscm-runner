@@ -448,7 +448,7 @@ rpds-py==0.30.0
 ruff==0.15.12
 send2trash==2.1.0
     # via jupyter-server
-setuptools==75.6.0
+setuptools==84.1.0
     # via jupyterlab
 six==1.17.0
     # via
