@@ -84,7 +84,7 @@ docs = [
     "properdocs==1.6.7",
     "pymdown-extensions==10.21.3",
     "ruff==0.15.12",
-    "jupyterlab==4.4.5",
+    "jupyterlab==4.5.11",
     "jupytext==1.17.2",
     "mkdocs-jupyter==0.25.1",
     "matplotlib==3.10.9",
