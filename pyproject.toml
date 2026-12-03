@@ -66,7 +66,7 @@ dev = [
     "pip==24.3.1",
     "pre-commit==4.0.1",
     # Required for liccheck, see https://github.com/dhatim/python-license-check/pull/113
-    "setuptools==75.6.0",
+    "setuptools==84.1.0",
     "tomli==2.2.1 ; python_full_version < '3.11'",
     "tomli-w==1.2.0",
     "towncrier==24.8.0",
@@ -84,7 +84,7 @@ docs = [
     "properdocs==1.6.7",
     "pymdown-extensions==10.21.3",
     "ruff==0.15.12",
-    "jupyterlab==4.4.5",
+    "jupyterlab==4.5.11",
     "jupytext==1.17.2",
     "mkdocs-jupyter==0.25.1",
     "matplotlib==3.10.9",
