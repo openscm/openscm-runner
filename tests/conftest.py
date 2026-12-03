@@ -3,63 +3,25 @@ Re-useable fixtures etc. for tests
 
 See https://docs.pytest.org/en/7.1.x/reference/fixtures.html#conftest-py-sharing-fixtures-across-multiple-files
 """
+
 from __future__ import annotations
 
-import subprocess
+import os
 from pathlib import Path
 
 import pandas as pd
 import pytest
-import scmdata
+from dotenv import dotenv_values
 
-from openscm_runner.adapters import CICEROSCM, MAGICC7
+REPO_ROOT = Path(__file__).parents[1]
+"""Root of the repository"""
 
-TEST_DATA_DIR = Path(__file__).parent / "test-data"
-"""Directory in which test data lives"""
+DOTENV_PATH = REPO_ROOT / ".env"
+"""
+Path to the `.env` file the tests fall back to (see `.env.sample`)
 
-REQUIRED_MAGICC_VERSION = "v7.5.3"
-"""MAGICC version required for the tests"""
-
-try:
-    MAGICC_VERSION = MAGICC7.get_version()
-    if MAGICC_VERSION != REQUIRED_MAGICC_VERSION:
-        CORRECT_MAGICC_IS_AVAILABLE = False
-    else:
-        CORRECT_MAGICC_IS_AVAILABLE = True
-
-except (KeyError, subprocess.CalledProcessError) as exc:
-    MAGICC_VERSION = None
-    CORRECT_MAGICC_IS_AVAILABLE = False
-    MAGICC_LOAD_EXC = exc
-
-
-CICEROSCM_IS_AVAILABLE = False
-try:
-    CICEROSCM.get_version()
-    CICEROSCM_IS_AVAILABLE = True
-except OSError:
-    CICERO_OS_ERROR = True
-except KeyError:
-    CICERO_OS_ERROR = False
-
-
-def pytest_runtest_setup(item) -> None:
-    for mark in item.iter_markers():
-        if mark.name == "magicc" and not CORRECT_MAGICC_IS_AVAILABLE:
-            if MAGICC_VERSION is None:
-                pytest.skip(f"MAGICC7 not available. Exc: {MAGICC_LOAD_EXC}")
-            else:
-                pytest.skip(
-                    "Wrong MAGICC version for tests ({}), we require {}".format(
-                        MAGICC_VERSION, REQUIRED_MAGICC_VERSION
-                    )
-                )
-
-        if mark.name == "ciceroscm" and not CICEROSCM_IS_AVAILABLE:
-            if CICERO_OS_ERROR:
-                pytest.skip("CICERO-SCM not available because of operating system")
-            else:
-                pytest.skip("CICERO-SCM not available")
+The file is optional and gitignored.
+"""
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -75,36 +37,45 @@ def pandas_terminal_width():
     pd.set_option("display.max_columns", 1000)
 
 
-@pytest.fixture(scope="session")
-def test_data_dir() -> Path:
-    return TEST_DATA_DIR
+def set_unset_env_vars_from_dotenv(
+    monkeypatch: pytest.MonkeyPatch, dotenv_path: Path
+) -> None:
+    """
+    Set environment variables from a `.env` file, unless they're already set
+
+    Variables which are already set in the environment are used as given
+    (even if they are empty), the `.env` file is only a fallback.
+    The variables are set with `monkeypatch`,
+    so they are only set for the duration of the test.
+
+    Variables with empty values in the `.env` file are left out,
+    so a `.env` copied from `.env.sample` doesn't set anything
+    until values are filled in.
+
+    Parameters
+    ----------
+    monkeypatch
+        Monkeypatch to set the variables with
+
+    dotenv_path
+        Path to the `.env` file. If it doesn't exist, nothing is set.
+    """
+    if not dotenv_path.exists():
+        return
+
+    for key, value in dotenv_values(dotenv_path).items():
+        # `None`: a key without `=`, `""`: an empty value
+        if value and key not in os.environ:
+            monkeypatch.setenv(key, value)
 
 
-@pytest.fixture(scope="session")
-def test_scenarios(test_data_dir: Path) -> scmdata.ScmRun:
-    scenarios = scmdata.ScmRun(
-        test_data_dir / "rcmip_scen_ssp_world_emissions.csv",
-        lowercase_cols=True,
-    )
+@pytest.fixture(autouse=True)
+def env_vars_from_dotenv(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Fall back to the repository's `.env` for environment variables which aren't set
 
-    return scenarios
-
-
-@pytest.fixture(scope="session")
-def test_scenarios_2600(test_data_dir: Path) -> scmdata.ScmRun:
-    scenarios = scmdata.ScmRun(
-        test_data_dir / "rcmip_scen_ssp_world_emissions_2600.csv",
-        lowercase_cols=True,
-    )
-
-    return scenarios
-
-
-@pytest.fixture(scope="session")
-def test_scenario_ssp370_world(test_data_dir: Path) -> scmdata.ScmRun:
-    scenario = scmdata.ScmRun(
-        test_data_dir / "rcmip-emissions-annual-means-v5-1-0-ssp370-world.csv",
-        lowercase_cols=True,
-    )
-
-    return scenario
+    E.g. so the MAGICC AR6 tests can find MAGICC (see `.env.sample`)
+    without having to export anything.
+    Variables already set in the environment (e.g. in CI) take precedence.
+    """
+    set_unset_env_vars_from_dotenv(monkeypatch, DOTENV_PATH)
