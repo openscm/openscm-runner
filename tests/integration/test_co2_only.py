@@ -23,13 +23,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from openscm_runner import (
-    OutputSpecs,
-    run_co2_concentration_driven_from_cmip6_pre_industrial,
-    run_co2_concentration_driven_from_cmip7_pre_industrial,
-    run_co2_emission_driven_from_cmip6_pre_industrial,
-    run_co2_emission_driven_from_cmip7_pre_industrial,
-)
+from openscm_runner import OutputSpecs
 
 YEARS = list(range(1850, 1850 + 140))
 
@@ -65,65 +59,20 @@ def make_flat10_co2_emissions() -> pd.DataFrame:
     )
 
 
-def make_magicc_ar6_adapter(adapter_name: str) -> Callable[[], Any]:
-    """Get a function which makes a MAGICC AR6 adapter (two ensemble members)"""
-
-    def make() -> Any:
-        from openscm_runner.adapters import magicc_ar6  # noqa: PLC0415
-
-        return getattr(magicc_ar6, adapter_name)(
-            configuration=magicc_ar6.MAGICCAR6AdapterConfiguration.from_environment(
-                testing_only_n_members=2, n_workers=2
-            )
-        )
-
-    return make
-
-
 @pytest.mark.parametrize(
     "run, input_kwarg, make_input, make_adapter",
-    (
-        pytest.param(
-            run_co2_concentration_driven_from_cmip7_pre_industrial,
-            "co2_concentrations",
-            make_1pct_co2_concentrations,
-            make_magicc_ar6_adapter(
-                "MAGICCAR6AdapterCO2ConcentrationDrivenFromCMIP7PreIndustrial"
-            ),
-            marks=pytest.mark.magicc_ar6,
-            id="magicc-ar6-co2-conc-cmip7",
-        ),
-        pytest.param(
-            run_co2_concentration_driven_from_cmip6_pre_industrial,
-            "co2_concentrations",
-            make_1pct_co2_concentrations,
-            make_magicc_ar6_adapter(
-                "MAGICCAR6AdapterCO2ConcentrationDrivenFromCMIP6PreIndustrial"
-            ),
-            marks=pytest.mark.magicc_ar6,
-            id="magicc-ar6-co2-conc-cmip6",
-        ),
-        pytest.param(
-            run_co2_emission_driven_from_cmip7_pre_industrial,
-            "co2_emissions",
-            make_flat10_co2_emissions,
-            make_magicc_ar6_adapter(
-                "MAGICCAR6AdapterCO2EmissionDrivenFromCMIP7PreIndustrial"
-            ),
-            marks=pytest.mark.magicc_ar6,
-            id="magicc-ar6-co2-emms-cmip7",
-        ),
-        pytest.param(
-            run_co2_emission_driven_from_cmip6_pre_industrial,
-            "co2_emissions",
-            make_flat10_co2_emissions,
-            make_magicc_ar6_adapter(
-                "MAGICCAR6AdapterCO2EmissionDrivenFromCMIP6PreIndustrial"
-            ),
-            marks=pytest.mark.magicc_ar6,
-            id="magicc-ar6-co2-emms-cmip6",
-        ),
-    ),
+    # No adapters implement CO2-only experiments yet.
+    # Add one case per adapter, e.g.
+    #
+    # pytest.param(
+    #     run_co2_concentration_driven_from_cmip7_pre_industrial,
+    #     "co2_concentrations",
+    #     make_1pct_co2_concentrations,
+    #     make_my_model_adapter,  # makes the adapter inside the test
+    #     marks=pytest.mark.my_model,
+    #     id="my-model-co2-conc-cmip7",
+    # ),
+    (),
 )
 def test_co2_only_runs_only_have_co2_forcing(
     run: Callable[..., Any],

@@ -17,10 +17,9 @@
 #
 # Here we show how run MAGICC in its AR6 probabilistic configuration
 # (MAGICC v7.5.3 with the 600-member AR6 probabilistic distribution)
-# for four experiments that cover a range of adapters:
+# for two kinds of experiment:
 #
-# - 1pctCO2 and abrupt-4xCO2, branching off CMIP7's pre-industrial (piControl) state
-# - flat10 (constant CO2 emissions of 10 GtC/yr), also from CMIP7's pre-industrial
+# - an idealised run: ERF-driven, starting from equilibrium
 # - two AR6 scenarios
 #
 # Every experiment follows the same pattern:
@@ -30,7 +29,7 @@
 # 1. call the experiment's `run_*` function,
 #    which checks the inputs, runs each adapter and collects the results
 #
-# The inputs come from the data we use in our tests
+# The AR6 scenario inputs come from the data we use in our tests
 # (`tests/test-data` in the repository).
 
 # %% [markdown]
@@ -48,14 +47,12 @@ import pandas_openscm
 from openscm_runner import (
     OutputSpecs,
     run_ar6_scenarios,
-    run_co2_concentration_driven_from_cmip7_pre_industrial,
-    run_co2_emission_driven_from_cmip7_pre_industrial,
+    run_erf_driven_from_equilibrium,
 )
 from openscm_runner.adapters.magicc_ar6 import (
     MAGICCAR6AdapterAR6Scenario,
-    MAGICCAR6AdapterCO2ConcentrationDrivenFromCMIP7PreIndustrial,
-    MAGICCAR6AdapterCO2EmissionDrivenFromCMIP7PreIndustrial,
     MAGICCAR6AdapterConfiguration,
+    MAGICCAR6AdapterERFDrivenFromEquilibrium,
 )
 
 # %% [markdown]
@@ -113,45 +110,53 @@ REPO_ROOT = next(
 TEST_DATA = REPO_ROOT / "tests" / "test-data"
 
 
-# %% [markdown] editable=true slideshow={"slide_type": ""}
-# ## 1pctCO2 and abrupt-4xCO2
+# %% [markdown]
+# ## ERF-driven, from equilibrium
 #
-# These are CO2-concentration-driven experiments:
-# the only input is CO<sub>2</sub> concentrations,
-# everything else stays at its piControl value.
-# The experiments start (i.e. branch off piControl) in 1850.
+# A simple idealised experiment:
+# the model starts in (climate) equilibrium
+# and the only input is total effective radiative forcing (ERF).
+# The adapter applies the ERF as given
+# and the input can start in any year.
+#
+# Here we do two experiments:
+#
+# - an abrupt step in ERF to 3.93 W/m^2
+#   (AR6's best estimate of the ERF from doubling CO<sub>2</sub>),
+#   held constant for 500 years
+# - a linear increase in ERF of 3.93 W/m^2 every 70 years
+#   (roughly how long CO<sub>2</sub> takes to double in 1pctCO2),
+#   for 200 years
+#
+# This also illustrates that the experiments don't have to be the same length.
 
-# %% editable=true slideshow={"slide_type": ""}
-# Could come from lots of places.
-# We simply hard-code here.
-pi_control_co2 = 284.29727
-pi_control_co2
 
-
-# %% editable=true slideshow={"slide_type": ""}
-def make_co2_concentrations(experiment, values, years):
-    """Make the input for one CO2-concentration-driven experiment"""
+# %%
+def make_erf(experiment, values, years):
+    """Make the input for one ERF-driven experiment"""
     return pd.DataFrame(
         [values],
         index=pd.MultiIndex.from_tuples(
-            [(experiment, "Atmospheric Concentrations|CO2", "World", "ppm")],
+            [(experiment, "Effective Radiative Forcing", "World", "W/m^2")],
             names=["scenario", "variable", "region", "unit"],
         ),
         columns=years,
     )
 
 
-years = np.arange(1850, 2000)
-one_pct_co2 = make_co2_concentrations(
-    "1pctCO2", pi_control_co2 * 1.01 ** (years - years[0]), years
-)
+erf_2xco2 = 3.93
+abrupt_years = np.arange(1850, 1850 + 500)
+abrupt_erf = make_erf("abrupt-erf", np.full(abrupt_years.size, erf_2xco2), abrupt_years)
 
-abrupt_4xco2 = make_co2_concentrations(
-    "abrupt-4xCO2", np.full(2300 - 1850 + 1, 4 * pi_control_co2), np.arange(1850, 2301)
+linear_years = np.arange(1850, 1850 + 200)
+linear_erf = make_erf(
+    "linear-erf",
+    erf_2xco2 * (linear_years - linear_years[0] + 1) / 70,
+    linear_years,
 )
-one_pct_co2
+linear_erf
 
-# %% [markdown] editable=true slideshow={"slide_type": ""}
+# %% [markdown]
 # We run both experiments in one call.
 # The results contain one result per adapter
 # (here we only have one adapter),
@@ -159,75 +164,32 @@ one_pct_co2
 # `raise_if_any_failed` raises if anything went wrong
 # (either an adapter or any of its ensemble members failed).
 
-# %% editable=true slideshow={"slide_type": ""}
-co2_output_specs = OutputSpecs(
-    output_variables=(
-        "Atmospheric Concentrations|CO2",
-        "Effective Radiative Forcing|CO2",
-        "Surface Air Temperature Change",
-    )
-)
-
-results = run_co2_concentration_driven_from_cmip7_pre_industrial(
-    co2_concentrations=(one_pct_co2, abrupt_4xco2),
-    adapters=(
-        MAGICCAR6AdapterCO2ConcentrationDrivenFromCMIP7PreIndustrial(
-            configuration=configuration
-        ),
+# %%
+results = run_erf_driven_from_equilibrium(
+    erf=(abrupt_erf, linear_erf),
+    adapters=(MAGICCAR6AdapterERFDrivenFromEquilibrium(configuration=configuration),),
+    output_specs=OutputSpecs(
+        output_variables=(
+            "Effective Radiative Forcing",
+            "Surface Air Temperature Change",
+            "Heat Uptake",
+        )
     ),
-    output_specs=co2_output_specs,
 )
 results.raise_if_any_failed()
-one_pct_co2_res, abrupt_4xco2_res = (output.as_df() for output in results[0].outputs)
-one_pct_co2_res
+erf_res = pd.concat([output.as_df() for output in results[0].outputs])
+erf_res
 
-# %% editable=true slideshow={"slide_type": ""}
-co2_conc_res = pd.concat([one_pct_co2_res, abrupt_4xco2_res])
-for variable in co2_conc_res.index.get_level_values("variable").unique():
-    co2_conc_res.loc[
-        co2_conc_res.index.get_level_values("variable") == variable
-    ].openscm.plot_plume_after_calculating_quantiles(quantile_over="ensemble_member")
-    plt.show()
-
-# %% [markdown] editable=true slideshow={"slide_type": ""}
-# ## flat10
-#
-# flat10 is CO2-emission-driven:
-# here we do constant fossil CO2 emissions of 10 GtC/yr and 5 GtC/yr from 1850,
-# with the carbon cycle calculating the CO2 concentrations.
+# %% [markdown]
+# The output ERF is the input ERF
+# (the same for every ensemble member),
+# the temperature and heat uptake responses
+# differ across the ensemble.
 
 # %%
-years = np.arange(1850, 2300 + 1)
-flat10 = pd.DataFrame(
-    [np.full(years.size, 10.0)],
-    index=pd.MultiIndex.from_tuples(
-        [("esm-flat10", "Emissions|CO2|Fossil", "World", "GtC/yr")],
-        names=["scenario", "variable", "region", "unit"],
-    ),
-    columns=years,
-)
-
-
-results = run_co2_emission_driven_from_cmip7_pre_industrial(
-    co2_emissions=(
-        flat10,
-        flat10.rename({"esm-flat10": "esm-flat5"}, level="scenario") / 2.0,
-    ),
-    adapters=(
-        MAGICCAR6AdapterCO2EmissionDrivenFromCMIP7PreIndustrial(
-            configuration=configuration
-        ),
-    ),
-    output_specs=co2_output_specs,
-)
-results.raise_if_any_failed()
-flat10_res = pd.concat([output.as_df() for output in results[0].outputs])
-flat10_res
-
-# %%
-for variable in flat10_res.index.get_level_values("variable").unique():
-    flat10_res.loc[
-        flat10_res.index.get_level_values("variable") == variable
+for variable in erf_res.index.get_level_values("variable").unique():
+    erf_res.loc[
+        erf_res.index.get_level_values("variable") == variable
     ].openscm.plot_plume_after_calculating_quantiles(quantile_over="ensemble_member")
     plt.show()
 

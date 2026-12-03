@@ -124,16 +124,3 @@ The comparison tolerances (in the test file) are looser than this rounding.
 Why CSV rather than JSON:
 wide CSV is one line per timeseries,
 so a diff shows exactly which timeseries changed.
-
-## Adapters without acceptance tests
-
-The CMIP adapters (`MAGICCAR6Adapter*From{CMIP6,CMIP7}PreIndustrial`)
-don't have acceptance tests.
-Making MAGICC v7.5.3 branch from piControl takes a lot of setup
-(see `src/openscm_runner/adapters/magicc_ar6/cmip_pre_industrial_branch.py`)
-and reproducing that independently is more trouble than it's worth,
-so they are checked by the integration tests only
-(`tests/integration/magicc-ar6/`).
-They won't be released in the public openscm-runner repo until they have acceptance tests,
-because they don't meet the definition of done (see `docs/how-to-guides/implementing-an-adapter.md`)
-(we may put them in private repos if we need to use them for other work).

@@ -55,11 +55,6 @@ We check that running through this package reproduces them.
   e.g. `tests/acceptance/cicero-scm-v2-0-config-a-b-c/test_acceptance_cicero_scm.py`,
   with data in the `data/` directory next to it.
 - Every adapter must be covered by at least one acceptance test.
-  Temporary exception: the MAGICC AR6 CMIP adapters
-  (`MAGICCAR6Adapter*From{CMIP6,CMIP7}PreIndustrial`) don't have acceptance tests
-  (only integration tests, see `tests/acceptance/magicc-ar6/data/README.md`).
-  They won't be released in the public openscm-runner repo until we have these acceptance tests.
-  TODO: make sure this is removed when we remove these adapters
 - Tests which need a model that isn't installed fail, they don't skip.
   E.g. the MAGICC AR6 tests get their configuration from
   `MAGICCAR6AdapterConfiguration.from_environment`,

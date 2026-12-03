@@ -16,7 +16,6 @@ import pytest
 from openscm_runner.adapters.magicc_ar6.base import hold_last_value
 from openscm_runner.adapters.magicc_ar6.io import (
     format_conc_in,
-    format_hemispheric_monthly_forcing_in,
     format_scen7,
     format_tabular_file,
     read_binout,
@@ -24,8 +23,6 @@ from openscm_runner.adapters.magicc_ar6.io import (
 )
 from openscm_runner.adapters.magicc_ar6.naming import (
     from_magicc_output,
-    split_natural_forcing,
-    to_magicc_concentrations,
     to_magicc_emissions,
     to_magicc_gas,
 )
@@ -137,42 +134,6 @@ def test_to_magicc_gas() -> None:
         to_magicc_gas("HFC4310MEE")
 
 
-def test_to_magicc_concentrations() -> None:
-    res = to_magicc_concentrations(
-        make_emissions(
-            {
-                ("Atmospheric Concentrations|CO2", "ppm"): 280.0,
-                ("Atmospheric Concentrations|CH4", "ppm"): 0.8,
-                ("Atmospheric Concentrations|HFC4310mee", "ppt"): 1.0,
-            }
-        )
-    )
-    assert res.loc["CO2", 2016] == 280.0
-    np.testing.assert_allclose(res.loc["CH4", 2015], 800.0)
-    assert res.loc["HFC4310", 2015] == 1.0
-
-    with pytest.raises(pint.DimensionalityError):
-        to_magicc_concentrations(
-            make_emissions({("Atmospheric Concentrations|CO2", "W/m^2"): 280.0})
-        )
-
-
-def test_split_natural_forcing() -> None:
-    rest, natural = split_natural_forcing(
-        make_emissions(
-            {
-                ("Atmospheric Concentrations|CO2", "ppm"): 280.0,
-                ("Effective Radiative Forcing|Solar", "mW/m^2"): 100.0,
-            }
-        )
-    )
-    assert rest.index.get_level_values("variable").tolist() == [
-        "Atmospheric Concentrations|CO2"
-    ]
-    assert list(natural) == ["SOLAR"]
-    np.testing.assert_allclose(natural["SOLAR"].to_numpy(), 0.1)
-
-
 def test_hold_last_value() -> None:
     start = pd.DataFrame(
         [[1.0, 3.0], [np.nan, 2.0]],
@@ -253,20 +214,31 @@ def test_conc_in_round_trip(tmp_path: Path) -> None:
     np.testing.assert_allclose(data.to_numpy()[0], values.to_numpy())
 
 
-def test_monthly_forcing_times(tmp_path: Path) -> None:
-    values = pd.Series([0.0, 1.0], index=[1750, 1751])
-    path = tmp_path / "VOLCANIC_RF.MON"
+def test_monthly_tabular_file_round_trip(tmp_path: Path) -> None:
+    # MAGICC's convention for monthly files: decimal years at the start of each month
+    times = [
+        round(year + month / 12, 3) for year in (1750, 1751) for month in range(12)
+    ]
+    values = pd.DataFrame([[float(i) for i in range(len(times))]], columns=times)
+    path = tmp_path / "TEST.MON"
     path.write_text(
-        format_hemispheric_monthly_forcing_in("VOLCANIC_ANNUAL_RF", values),
+        format_tabular_file(
+            values,
+            specifications={"THISFILE_UNITS": "Wpermsuper2"},
+            header="test",
+            label_rows={"YEARS": ["GLOBAL"]},
+            annualsteps=12,
+        )
+        # Lines which aren't data rows (e.g. a footer) are skipped
+        + "a footer line\n",
         encoding="latin-1",
     )
 
     data, spec = read_tabular_file(path)
     assert spec["THISFILE_ANNUALSTEPS"] == 12
-    assert data.shape == (2, 24)
-    # MAGICC's convention: start of each month, three decimal places
+    assert data.shape == (1, 24)
     assert data.columns[1] == 1750.083
-    np.testing.assert_allclose(data.iloc[:, 12:].to_numpy(), 1.0)
+    np.testing.assert_allclose(data.to_numpy(), values.to_numpy())
 
 
 def test_installation_binary_is_absolute() -> None:

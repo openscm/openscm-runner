@@ -370,26 +370,6 @@ def encode_unit(unit: str) -> str:
     return unit.replace(" / ", "_per_").replace(" ", "_")
 
 
-def decode_unit(unit: str) -> str:
-    """
-    Decode a unit as MAGICC writes it in its files
-
-    E.g. `"Gt_C_per_yr"` becomes `"Gt C / yr"`
-    (the inverse of [encode_unit][(m).]).
-
-    Parameters
-    ----------
-    unit
-        Unit as MAGICC writes it
-
-    Returns
-    -------
-    :
-        Unit openscm-units can parse
-    """
-    return unit.replace("_per_", " / ").replace("_", " ")
-
-
 FILE_HEADER = "Written by openscm-runner"
 """Header of every input file we write"""
 
@@ -583,50 +563,4 @@ def format_forcing_in(variable: str, values: pd.Series[float]) -> str:
             "UNITS": ["Wpermsuper2"],
             "YEARS": ["WORLD"],
         },
-    )
-
-
-def format_hemispheric_monthly_forcing_in(
-    variable: str, values: pd.Series[float]
-) -> str:
-    """
-    Format a monthly, hemispheric forcing input file (e.g. `*_VOLCANIC_RF.MON`)
-
-    The same values are written for both hemispheres.
-
-    Parameters
-    ----------
-    variable
-        MAGICC's name for the variable (e.g. `"VOLCANIC_ANNUAL_RF"`)
-
-    values
-        Forcing (W/m^2), integer years as the index
-        (the annual value is used for every month)
-
-    Returns
-    -------
-    :
-        Contents of the file
-    """
-    # MAGICC's convention for monthly files: decimal years at the start of each month
-    times = [
-        round(year + month / 12, 3) for year in values.index for month in range(12)
-    ]
-    monthly = [v for v in values.to_numpy() for _ in range(12)]
-
-    return format_tabular_file(
-        pd.DataFrame([monthly, monthly], columns=times),
-        specifications={
-            "THISFILE_UNITS": "Wpermsuper2",
-            "THISFILE_DATTYPE": "NOTUSED",
-            "THISFILE_REGIONMODE": "HEMISPHERIC",
-        },
-        header=FILE_HEADER,
-        label_rows={
-            "VARIABLE": [variable, variable],
-            "TODO": ["SET", "SET"],
-            "UNITS": ["Wpermsuper2", "Wpermsuper2"],
-            "YEARS": ["NH", "SH"],
-        },
-        annualsteps=12,
     )

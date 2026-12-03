@@ -7,7 +7,6 @@ Mostly error paths and options our integration tests don't use.
 from __future__ import annotations
 
 from pathlib import Path
-from types import MappingProxyType
 from typing import Any
 
 import pandas as pd
@@ -17,18 +16,8 @@ from openscm_runner.adapters.magicc_ar6 import (
     MAGICCAR6AdapterAR6Scenario,
     MAGICCAR6AdapterAR6ScenarioAnthropogenicOnly,
     MAGICCAR6AdapterAR6ScenarioCO2ForcingOnly,
-    MAGICCAR6AdapterCO2ConcentrationDrivenFromCMIP6PreIndustrial,
-    MAGICCAR6AdapterCO2ConcentrationDrivenFromCMIP7PreIndustrial,
-    MAGICCAR6AdapterCO2EmissionDrivenFromCMIP6PreIndustrial,
-    MAGICCAR6AdapterCO2EmissionDrivenFromCMIP7PreIndustrial,
-    MAGICCAR6AdapterConcentrationDrivenFromCMIP6PreIndustrial,
-    MAGICCAR6AdapterConcentrationDrivenFromCMIP7PreIndustrial,
     MAGICCAR6AdapterConfiguration,
     MAGICCAR6AdapterERFDrivenFromEquilibrium,
-    MAGICCAR6AdapterESMAllGHGFromCMIP6PreIndustrial,
-    MAGICCAR6AdapterESMAllGHGFromCMIP7PreIndustrial,
-    MAGICCAR6AdapterESMFromCMIP6PreIndustrial,
-    MAGICCAR6AdapterESMFromCMIP7PreIndustrial,
 )
 from openscm_runner.adapters.magicc_ar6 import base as base_module
 from openscm_runner.adapters.magicc_ar6.ar_scenarios import with_missing_emissions
@@ -36,21 +25,8 @@ from openscm_runner.adapters.magicc_ar6.base import (
     MAGICCAR6Experiment,
     _to_member_result,
 )
-from openscm_runner.adapters.magicc_ar6.cmip_pre_industrial_branch import (
-    AEROSOL_GASES,
-    NORMALISATION_ANCHOR_YEAR,
-    PI_CONTROL_EMISSIONS_GASES,
-    anchor_scenario_emissions,
-    get_pi_control_emissions,
-    make_scenario_emissions,
-)
 from openscm_runner.adapters.magicc_ar6.ensemble import load_ar6_ensemble
-from openscm_runner.adapters.magicc_ar6.naming import EMISSIONS_VARIABLES, SCEN7_UNITS
-from openscm_runner.adapters.magicc_ar6.pre_industrial import (
-    CMIP7_PRE_INDUSTRIAL,
-    PreIndustrialValues,
-    _complete,
-)
+from openscm_runner.adapters.magicc_ar6.naming import EMISSIONS_VARIABLES
 from openscm_runner.adapters.magicc_ar6.running import (
     EnsembleMember,
     MAGICCMemberResult,
@@ -77,38 +53,6 @@ NOT_USED_CONFIGURATION_KWARGS: dict[str, Any] = dict(
         pytest.param(
             MAGICCAR6AdapterAR6ScenarioCO2ForcingOnly,
             id="ar6-scenario-co2-forcing-only",
-        ),
-        pytest.param(
-            MAGICCAR6AdapterConcentrationDrivenFromCMIP7PreIndustrial,
-            id="conc-cmip7",
-        ),
-        pytest.param(
-            MAGICCAR6AdapterConcentrationDrivenFromCMIP6PreIndustrial,
-            id="conc-cmip6",
-        ),
-        pytest.param(
-            MAGICCAR6AdapterCO2ConcentrationDrivenFromCMIP7PreIndustrial,
-            id="co2-conc-cmip7",
-        ),
-        pytest.param(
-            MAGICCAR6AdapterCO2ConcentrationDrivenFromCMIP6PreIndustrial,
-            id="co2-conc-cmip6",
-        ),
-        pytest.param(
-            MAGICCAR6AdapterCO2EmissionDrivenFromCMIP7PreIndustrial,
-            id="co2-emms-cmip7",
-        ),
-        pytest.param(
-            MAGICCAR6AdapterCO2EmissionDrivenFromCMIP6PreIndustrial,
-            id="co2-emms-cmip6",
-        ),
-        pytest.param(MAGICCAR6AdapterESMFromCMIP7PreIndustrial, id="esm-cmip7"),
-        pytest.param(MAGICCAR6AdapterESMFromCMIP6PreIndustrial, id="esm-cmip6"),
-        pytest.param(
-            MAGICCAR6AdapterESMAllGHGFromCMIP7PreIndustrial, id="esm-all-ghg-cmip7"
-        ),
-        pytest.param(
-            MAGICCAR6AdapterESMAllGHGFromCMIP6PreIndustrial, id="esm-all-ghg-cmip6"
         ),
         pytest.param(MAGICCAR6AdapterERFDrivenFromEquilibrium, id="erf"),
     ),
@@ -203,68 +147,3 @@ def test_with_missing_emissions_nothing_missing() -> None:
     res = with_missing_emissions(emissions, fill_values={})
 
     pd.testing.assert_frame_equal(res, emissions)
-
-
-def test_get_pi_control_emissions_only_co2() -> None:
-    """piControl CO2 emissions are zero, so with only CO2, everything is zero"""
-    pre_industrial = PreIndustrialValues(
-        name="only-co2",
-        branch_year=CMIP7_PRE_INDUSTRIAL.branch_year,
-        pi_control_concentrations=CMIP7_PRE_INDUSTRIAL.pi_control_concentrations,
-        pi_control_emissions=MappingProxyType(
-            {"CO2I": (1.0, "Gt C/yr"), "CO2B": (1.0, "Gt C/yr")}
-        ),
-    )
-
-    res = get_pi_control_emissions(pre_industrial)
-
-    assert list(res.index.get_level_values("variable")) == list(
-        PI_CONTROL_EMISSIONS_GASES
-    )
-    assert list(res.index.get_level_values("unit")) == [
-        SCEN7_UNITS[gas] for gas in PI_CONTROL_EMISSIONS_GASES
-    ]
-    assert (res == 0.0).all()
-
-
-def test_make_scenario_emissions_input_units_must_match() -> None:
-    input_emissions = pd.DataFrame(
-        [[1.0]],
-        index=pd.MultiIndex.from_tuples(
-            [("CO2I", "Mt CO2 / yr")], names=["variable", "unit"]
-        ),
-        columns=[1850],
-    )
-
-    with pytest.raises(ValueError, match=r"input's units.*CO2I.*Mt CO2 / yr"):
-        make_scenario_emissions(
-            pd.Series(dtype=float),
-            get_pi_control_emissions(CMIP7_PRE_INDUSTRIAL),
-            input_emissions,
-            first_year=1850,
-            last_year=1851,
-        )
-
-
-def test_anchor_scenario_emissions_units_must_match() -> None:
-    gases = [f"{gas}{sector}" for gas in AEROSOL_GASES for sector in ("I", "B")]
-
-    def make(units: list[str]) -> pd.DataFrame:
-        return pd.DataFrame(
-            1.0,
-            index=pd.MultiIndex.from_tuples(
-                list(zip(gases, units)), names=["variable", "unit"]
-            ),
-            columns=[NORMALISATION_ANCHOR_YEAR],
-        )
-
-    units = [SCEN7_UNITS[gas] for gas in gases]
-    emissions = make(["kt SOx / yr", *units[1:]])
-
-    with pytest.raises(ValueError, match=r"historical emissions' units.*SOXI"):
-        anchor_scenario_emissions(emissions, make(units), anchor_years=[2100])
-
-
-def test_pre_industrial_unknown_gas() -> None:
-    with pytest.raises(AssertionError, match="NOT_A_GAS"):
-        _complete({"CO2": 280.0, "NOT_A_GAS": 1.0})

@@ -22,10 +22,16 @@ IDs never change and aren't re-used.
 
 Candidates for "Next", not yet prioritised.
 
-- [](#w03){#w03}**W03** Acceptance tests for the MAGICC AR6 CMIP adapters
+- [](#w03){#w03}**W03** Acceptance tests for MAGICC AR6 CMIP adapters
   (`MAGICCAR6Adapter*From{CMIP6,CMIP7}PreIndustrial`).
-  They won't be released in the public openscm-runner repo until we have these
+  We had adapters for these, but removed them before release
+  because they didn't have acceptance tests
   (see [testing](testing.md#acceptance-tests)).
+  The last commit with them is 95cc778
+  (`src/openscm_runner/adapters/magicc_ar6/cmip_pre_industrial_branch.py`
+  and `src/openscm_runner/adapters/magicc_ar6/pre_industrial.py`,
+  with integration tests in
+  `tests/integration/magicc-ar6/test_magicc_ar6_cmip_pre_industrial_branch.py`).
 - [](#w04){#w04}**W04** Check units in the verify functions (openscm-units).
   The check will need `"unit"` to be a timeseries level
   (use `ensure_timeseries_level` in `verification.py`, as the variable and region checks do).
@@ -99,10 +105,16 @@ Candidates for "Next", not yet prioritised.
 - [](#w21){#w21}**W21** Report input problems as structured objects rather than plain strings
   (in `verification.py`), so code can inspect them (e.g. via an attribute on
   `InvalidInputError`) instead of parsing the error message.
-- [](#w22){#w22}**W22** Get all the RCMIP phase 3 data from its Zenodo release
-  (https://doi.org/10.5281/zenodo.23347317) once the ScenarioMIP files are released there.
-  `tests/test-data/cmip-pre-industrial-branch/generate_data.py` still downloads
-  from GitLab (tag v3.0.1) because it needs
-  `ScenarioMIP/rcmip_phase3_{concentrations,forcing}_ScenarioMIP_v3.0.1.csv`,
-  which aren't in the Zenodo bundle (v3.0.1) yet.
-  `scripts/get-rcmip3-pre-industrial-values.py` already uses the Zenodo release.
+- [](#w22){#w22}**W22** Get full sets of RCMIP phase 3 data
+  from its Zenodo release (https://doi.org/10.5281/zenodo.23347317),
+  once the ScenarioMIP files
+  (`ScenarioMIP/rcmip_phase3_{concentrations,forcing}_ScenarioMIP_v3.0.1.csv`)
+  are released there (they aren't in the v3.0.1 bundle yet).
+  For an example of pulling RCMIP data, see
+  `scripts/get-rcmip3-pre-industrial-values.py` in commit 95cc778
+  (it uses the Zenodo release, with hash checks;
+  `tests/test-data/cmip-pre-industrial-branch/generate_data.py`
+  in the same commit downloads the ScenarioMIP files from GitLab, tag v3.0.1).
+  If we use this, we should make it model agnostic
+  rather than being so MAGICC specific
+  (the script outputs MAGICC's names and units).
