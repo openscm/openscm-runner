@@ -23,16 +23,22 @@ numpy==2.2.6 ; python_full_version < '3.11'
     #   openscm-units
     #   pandas
     #   pandas-openscm
+    #   scipy
+    #   scm4opt
 numpy==2.4.6 ; python_full_version == '3.11.*'
     # via
     #   openscm-units
     #   pandas
     #   pandas-openscm
+    #   scipy
+    #   scm4opt
 numpy==2.5.5 ; python_full_version >= '3.12'
     # via
     #   openscm-units
     #   pandas
     #   pandas-openscm
+    #   scipy
+    #   scm4opt
 openscm-units==0.6.3
     # via openscm-runner
 packaging==24.2
@@ -42,11 +48,13 @@ pandas==2.3.3 ; python_full_version < '3.11'
     #   openscm-runner
     #   openscm-units
     #   pandas-openscm
+    #   scm4opt
 pandas==3.1.1 ; python_full_version >= '3.11'
     # via
     #   openscm-runner
     #   openscm-units
     #   pandas-openscm
+    #   scm4opt
 pandas-openscm==0.9.2
     # via openscm-runner
 pint==0.24.4 ; python_full_version < '3.11'
@@ -69,6 +77,14 @@ requests==2.34.2
     # via
     #   openscm-runner
     #   pooch
+scipy==1.15.3 ; python_full_version < '3.11'
+    # via scm4opt
+scipy==1.17.1 ; python_full_version == '3.11.*'
+    # via scm4opt
+scipy==1.18.1 ; python_full_version >= '3.12'
+    # via scm4opt
+scm4opt==4.3.1
+    # via openscm-runner
 six==1.17.0
     # via python-dateutil
 typing-extensions==4.12.2 ; python_full_version < '3.15'

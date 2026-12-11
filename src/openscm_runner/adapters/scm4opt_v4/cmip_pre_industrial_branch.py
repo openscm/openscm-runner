@@ -1,0 +1,168 @@
+"""
+SCM4OPT adapters for CMIP experiments branching off pre-industrial
+
+Implemented: the CO2-only experiments branching off CMIP7 pre-industrial.
+
+The pre-industrial state is that of SCM4OPT's RCMIP phase 3 piControl
+(concentration-driven) and esm-piControl (CO2 emission-driven) runs,
+from the CMIP7 1850 values of RCMIP phase 3 (protocol v3.0.2; 284.3 ppm CO2).
+Everything other than CO2 is held at it for the whole run:
+non-CO2 concentrations and emissions, no natural forcing (solar and volcanic ERF zero)
+and no land-use change.
+The forcing is relative to this state.
+SCM4OPT's chemistry stays on, so CO2-driven warming still changes,
+e.g., the tropospheric ozone forcing (see decisions B16 and B18).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import ClassVar
+
+from openscm_runner.cmip_pre_industrial_branch import (
+    CMIP7PreIndustrialBranchCO2Concentrations,
+    CMIP7PreIndustrialBranchCO2Emissions,
+)
+from openscm_runner.output import OpenSCMRunnerOutput
+from openscm_runner.output_specs import OutputSpecs
+
+from .base import SCM4OPTAdapterConfiguration, SCM4OPTExperiment, run_experiments
+from .naming import (
+    COUPLED_OUTPUT_VARIABLES,
+    get_experiment_levels,
+    get_input_timeseries,
+)
+
+
+@dataclass(frozen=True, kw_only=True)
+class SCM4OPTAdapterCO2ConcentrationDrivenFromCMIP7PreIndustrial:
+    """
+    SCM4OPT adapter for CO2-concentration-driven experiments from CMIP7 pre-industrial
+
+    For experiment details, see
+    [AdapterCO2ConcentrationDrivenFromCMIP7PreIndustrial][openscm_runner.cmip_pre_industrial_branch.running.].
+
+    The CO2 concentrations are taken as SCM4OPT's RCMIP phase 3 inputs are:
+    each year's value at the start of the year, linear in between.
+    """
+
+    supported_output_variables: ClassVar[frozenset[str]] = frozenset(
+        COUPLED_OUTPUT_VARIABLES
+    )
+    """Output variables this adapter can provide"""
+
+    configuration: SCM4OPTAdapterConfiguration
+    """Configuration to run with"""
+
+    def __call__(
+        self,
+        co2_concentrations: tuple[CMIP7PreIndustrialBranchCO2Concentrations, ...],
+        *,
+        output_specs: OutputSpecs,
+    ) -> tuple[OpenSCMRunnerOutput, ...]:
+        """
+        Run the experiments
+
+        Adapters don't have to verify the inputs (the `run_*` function does).
+
+        Parameters
+        ----------
+        co2_concentrations
+            Inputs to run (each element is exactly one experiment)
+
+        output_specs
+            Outputs to return
+
+        Returns
+        -------
+        :
+            One output per input, in the same order as `co2_concentrations`
+        """
+        experiments = [
+            SCM4OPTExperiment(
+                function="run_co2_concentration_driven",
+                timeseries=get_input_timeseries(
+                    inp,
+                    "Atmospheric Concentrations|CO2",
+                    "ppm",
+                    callable_name=type(self).__name__,
+                ),
+                kwargs={"co2_log": self.configuration.co2_log},
+                experiment_levels=get_experiment_levels(inp),
+            )
+            for inp in co2_concentrations
+        ]
+        return run_experiments(
+            experiments,
+            output_specs,
+            supported=COUPLED_OUTPUT_VARIABLES,
+            configuration=self.configuration,
+        )
+
+
+@dataclass(frozen=True, kw_only=True)
+class SCM4OPTAdapterCO2EmissionDrivenFromCMIP7PreIndustrial:
+    """
+    SCM4OPT adapter for CO2-emission-driven experiments from CMIP7 pre-industrial
+
+    For experiment details, see
+    [AdapterCO2EmissionDrivenFromCMIP7PreIndustrial][openscm_runner.cmip_pre_industrial_branch.running.].
+
+    The fossil CO2 emissions are SCM4OPT's industrial CO2 emissions
+    (there are no land-use CO2 emissions);
+    each year's value is taken at the start of the year, linear in between,
+    as in SCM4OPT's RCMIP phase 3 inputs.
+    """
+
+    supported_output_variables: ClassVar[frozenset[str]] = frozenset(
+        COUPLED_OUTPUT_VARIABLES
+    )
+    """Output variables this adapter can provide"""
+
+    configuration: SCM4OPTAdapterConfiguration
+    """Configuration to run with"""
+
+    def __call__(
+        self,
+        co2_emissions: tuple[CMIP7PreIndustrialBranchCO2Emissions, ...],
+        *,
+        output_specs: OutputSpecs,
+    ) -> tuple[OpenSCMRunnerOutput, ...]:
+        """
+        Run the experiments
+
+        Adapters don't have to verify the inputs (the `run_*` function does).
+
+        Parameters
+        ----------
+        co2_emissions
+            Inputs to run (each element is exactly one experiment)
+
+        output_specs
+            Outputs to return
+
+        Returns
+        -------
+        :
+            One output per input, in the same order as `co2_emissions`
+        """
+        experiments = [
+            SCM4OPTExperiment(
+                function="run_co2_emission_driven",
+                timeseries=get_input_timeseries(
+                    inp,
+                    "Emissions|CO2|Fossil",
+                    "Mt CO2/yr",
+                    callable_name=type(self).__name__,
+                ),
+                kwargs={"co2_log": self.configuration.co2_log},
+                experiment_levels=get_experiment_levels(inp),
+            )
+            for inp in co2_emissions
+        ]
+        return run_experiments(
+            experiments,
+            output_specs,
+            supported=COUPLED_OUTPUT_VARIABLES,
+            configuration=self.configuration,
+        )

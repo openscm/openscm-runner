@@ -51,8 +51,15 @@ magicc-ar6 = [
     # Same minimum as pooch
     "requests>=2.19.0",
 ]
+# What the SCM4OPT adapters import (lazily, see `openscm_runner.optional_dependencies`)
+scm4opt-v4 = [
+    "openscm-units>=0.6.0",
+    # 4.3.0 adds the in-memory interface (`scm4opt.api`) the adapters use
+    "scm4opt>=4.3.0",
+]
 full = [
     "openscm-runner[magicc-ar6]",
+    "openscm-runner[scm4opt-v4]",
 ]
 
 [dependency-groups]
@@ -171,11 +178,12 @@ addopts = [
     # and `.github/workflows/test-upstream-latest.yaml`.
     # Only one `-m` is used (the last one), so combine everything into one expression.
     "-m",
-    "not magicc_ar6 and not slow",
+    "not magicc_ar6 and not scm4opt_v4 and not slow",
 ]
 markers = [
   "slow: slow tests (e.g. full ensembles), not run by default",
   "magicc_ar6: the MAGICC AR6 adapters' tests (they need MAGICC's AR6 setup, see docs/development/testing.md)",
+  "scm4opt_v4: the SCM4OPT adapters' tests (they need the scm4opt package, the `scm4opt-v4` extra)",
 ]
 
 
