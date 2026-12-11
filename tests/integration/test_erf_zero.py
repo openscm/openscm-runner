@@ -46,6 +46,18 @@ def make_magicc_ar6_adapter() -> Any:
     )
 
 
+def make_scm4opt_adapter() -> Any:
+    """Make the SCM4OPT adapter (with two ensemble members, for speed)"""
+    from openscm_runner.adapters.scm4opt_v4 import (  # noqa: PLC0415
+        SCM4OPTAdapterConfiguration,
+        SCM4OPTAdapterERFDrivenFromEquilibrium,
+    )
+
+    return SCM4OPTAdapterERFDrivenFromEquilibrium(
+        configuration=SCM4OPTAdapterConfiguration(testing_only_n_members=2)
+    )
+
+
 @pytest.mark.parametrize(
     "make_adapter",
     (
@@ -53,6 +65,11 @@ def make_magicc_ar6_adapter() -> Any:
             make_magicc_ar6_adapter,
             marks=pytest.mark.magicc_ar6,
             id="magicc-ar6-erf-from-equilibrium",
+        ),
+        pytest.param(
+            make_scm4opt_adapter,
+            marks=pytest.mark.scm4opt_v4,
+            id="scm4opt-erf-from-equilibrium",
         ),
     ),
 )
