@@ -152,8 +152,9 @@ def read_emissions_csv(
 
     A 0.5 offset maps mid-year samples to integration years without interpolation.
     Inventory source-model labels are per-species provenance and are not kept
-    as scenario metadata. Inventory loading excludes gross CO2 diagnostics;
-    `exclude_gross_co2` applies this filter without discarding other metadata.
+    as scenario metadata. Inventory loading excludes aggregate and gross CO2
+    diagnostics; `exclude_gross_co2` excludes only gross diagnostics without
+    discarding other metadata.
 
     Parameters
     ----------
@@ -206,14 +207,13 @@ def read_emissions_csv(
             msg = "Emissions CSV variables must be non-empty strings"
             raise ValueError(msg)
         if inventory or exclude_gross_co2:
-            raw = raw.loc[
-                ~variables.isin(
-                    {
-                        "Emissions|CO2|Gross Positive Emissions",
-                        "Emissions|CO2|Gross Removals",
-                    }
-                )
-            ].copy()
+            diagnostics = {
+                "Emissions|CO2|Gross Positive Emissions",
+                "Emissions|CO2|Gross Removals",
+            }
+            if inventory:
+                diagnostics.add("Emissions|CO2")
+            raw = raw.loc[~variables.isin(diagnostics)].copy()
             variables = raw[column]
         if variable_prefix and variables.str.startswith(variable_prefix).any():
             msg = "Bare-variable resource contains already prefixed variables"
@@ -352,11 +352,11 @@ def _history(resources: CiceroResources, policy: CiceroScenarioPolicy) -> pd.Dat
     frame = read_emissions_csv(
         resources.historical_emissions, policy.history_selection, inventory=True
     )
-    native = translate_emissions(frame, resources.gaspam)
-    if list(native.index) != list(range(1750, 2024)):
-        msg = "Historical emissions must cover exactly 1750-2023"
+    years = list(range(1750, 2024))
+    if frame.columns[0] != 1750 or not set(years).issubset(frame.columns):
+        msg = "Historical emissions must cover 1750-2023 beginning in 1750"
         raise ValueError(msg)
-    return native
+    return translate_emissions(frame.loc[:, years], resources.gaspam)
 
 
 def _natural(path: str | Path, component: str, origin: int, end: int) -> pd.DataFrame:

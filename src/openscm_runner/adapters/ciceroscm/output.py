@@ -28,7 +28,7 @@ OUTPUT_UNITS = {
 """CICERO output variables and their public units"""
 
 _NATIVE_OUTPUT_UNITS = {**OUTPUT_UNITS, "Heat Uptake": "ZJ / yr"}
-_NATIVE_HEAT_UPTAKE_TO_W_M2 = 1e21 / (3.61e14 * 365.0 * 86400)
+_NATIVE_HEAT_UPTAKE_TO_W_M2 = 1e21 / (5.1e14 * 365.0 * 86400)
 
 
 def translate_outputs(
@@ -40,6 +40,8 @@ def translate_outputs(
 ) -> tuple[OpenSCMRunnerOutput, ...]:
     """
     Translate native distribution outputs into per-experiment member results
+
+    Heat Uptake is converted from ZJ/year to W/m^2 using Earth's surface area.
 
     Parameters
     ----------

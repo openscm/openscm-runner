@@ -24,6 +24,16 @@ The file is optional and gitignored.
 """
 
 
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """Keep the provisional CICERO acceptance diagnostics opt-in."""
+    parser.addoption(
+        "--run-ciceroscm-ar7-diagnostic",
+        action="store_true",
+        default=False,
+        help="Run provisional native CICERO AR7 reference comparisons",
+    )
+
+
 @pytest.fixture(scope="session", autouse=True)
 def pandas_terminal_width():
     # Set pandas terminal width so that doctests don't depend on terminal width.

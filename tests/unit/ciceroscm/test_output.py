@@ -60,7 +60,7 @@ def test_translation_preserves_scenario_and_member_order_and_metadata(native_out
         assert frame.index.get_level_values("unit").tolist() == ["K", "W/m^2"] * 2
         heat = frame.xs(HEAT_UPTAKE, level="variable")
         assert heat.iloc[0].tolist() == pytest.approx(
-            [1e21 / (3.61e14 * 365 * 86400), 2e21 / (3.61e14 * 365 * 86400)]
+            [1e21 / (5.1e14 * 365 * 86400), 2e21 / (5.1e14 * 365 * 86400)]
         )
 
 

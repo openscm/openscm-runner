@@ -137,23 +137,27 @@ def test_gross_co2_filter_preserves_appropriate_metadata(tmp_path, inventory):
     path = tmp_path / "emissions.csv"
     pd.DataFrame(
         {
-            "model": ["model"] * 3,
-            "scenario": ["historical"] * 3,
-            "region": ["World"] * 3,
+            "model": ["model"] * 4,
+            "scenario": ["historical"] * 4,
+            "region": ["World"] * 4,
             "variable": [
                 "Emissions|CO2|Fossil",
+                "Emissions|CO2",
                 "Emissions|CO2|Gross Positive Emissions",
                 "Emissions|CO2|Gross Removals",
             ],
-            "unit": ["PgC / yr"] * 3,
-            "2023": [1.0, 2.0, 3.0],
+            "unit": ["PgC / yr"] * 4,
+            "2023": [1.0, 2.0, 3.0, 4.0],
         }
     ).to_csv(path, index=False)
     before = path.read_bytes()
     frame = read_emissions_csv(
         path, {"scenario": "historical"}, inventory=inventory, exclude_gross_co2=True
     )
-    assert frame.index.get_level_values("variable").tolist() == ["Emissions|CO2|Fossil"]
+    expected = ["Emissions|CO2|Fossil"]
+    if not inventory:
+        expected.append("Emissions|CO2")
+    assert frame.index.get_level_values("variable").tolist() == expected
     assert ("model" in frame.index.names) is not inventory
     assert path.read_bytes() == before
 

@@ -132,7 +132,9 @@ def test_preparation_splices_once_and_supplies_native_inputs(scenario_setup):
 @pytest.mark.parametrize("owner", ["history", "scenario"])
 def test_boundary_owner_keeps_land_use_reference_historical(scenario_setup, owner):
     resources, policy, scenario = scenario_setup
-    scenario.loc[("Emissions|CO2|Biosphere", "PgC / yr", "World"), 2023] = 1.05
+    scenario.loc[
+        scenario.index.get_level_values("variable") == "Emissions|CO2|Biosphere", 2023
+    ] = 1.05
     tolerances = dict(policy.boundary_tolerances)
     tolerances["CO2_lu"] = (0.1, 0.0)
     policy = replace(policy, boundary_owner=owner, boundary_tolerances=tolerances)
@@ -161,6 +163,24 @@ def test_boundary_comparison_converts_units_and_applies_relative_tolerance(
     assert result["emissions_data"].loc[2023, "CH4"] == pytest.approx(1.05)
 
 
+def test_history_accepts_empty_future_columns_and_total_co2(scenario_setup):
+    resources, policy, scenario = scenario_setup
+    history = pd.read_csv(resources.historical_emissions)
+    total = history.iloc[[0]].copy()
+    total["variable"] = "Emissions|CO2"
+    history = pd.concat([history, total], ignore_index=True)
+    history = pd.concat(
+        [history, pd.DataFrame(float("nan"), index=history.index, columns=["2024", "2025"])],
+        axis=1,
+    )
+    history.to_csv(resources.historical_emissions, index=False)
+
+    result = prepare_scenario(scenario, resources, policy, scenname="test")
+
+    assert result["emissions_data"].loc[2023, "CO2_FF"] == pytest.approx(1.0)
+    assert result["emissions_data"].loc[2023, "CO2_AFOLU"] == pytest.approx(1.0)
+
+
 @pytest.mark.parametrize("variable", ["Emissions|CO2|Biosphere", "Emissions|CH4"])
 def test_boundary_mismatch_is_rejected(scenario_setup, variable):
     resources, policy, scenario = scenario_setup
@@ -173,7 +193,7 @@ def test_boundary_mismatch_is_rejected(scenario_setup, variable):
     ("problem", "message"),
     [
         ("start", "start with the 2023 boundary"),
-        ("history_years", "cover exactly 1750-2023"),
+        ("history_years", "cover 1750-2023"),
         ("scenario_species", "same complete species"),
         ("both_species", "cover all gaspam components"),
         ("tolerances", "tolerances are required for every component"),
