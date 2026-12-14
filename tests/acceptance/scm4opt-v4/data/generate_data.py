@@ -33,12 +33,6 @@ from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
-from scm4opt.core.config import PACKAGE_DATA_DIR, config_from_flags
-from scm4opt.io.inputs import TimeAxis, load_inputs
-from scm4opt.io.report import build_report, rcmip_rows, total_heat_uptake
-from scm4opt.physics.doeclim import load_doeclim_params
-from scm4opt.scenarios import forward
-from scm4opt.scenarios.rcmip3_data import RCMIP3_STANDARD_OPTIONS
 
 HERE = Path(__file__).parent
 N_MEMBERS = 3
@@ -67,6 +61,9 @@ CO2_ONLY_VARIABLES = {
 
 def members() -> list[tuple[str, list[str]]]:
     """The first members of the package's member list: (ID, model options)"""
+    # Lazy import so tests load (scm4opt isn't in every tests' environment)
+    from scm4opt.core.config import PACKAGE_DATA_DIR  # noqa: PLC0415
+
     lines = (PACKAGE_DATA_DIR / "ensemble" / "rcmip_unc.txt").read_text().splitlines()
     out = []
     for line in lines[:N_MEMBERS]:
@@ -83,6 +80,9 @@ def annual_rows(rep, t, cfg, variables, *, labels):
 
     labels: (scenario, ensemble member ID) of the rows
     """
+    # Lazy import so tests load (scm4opt isn't in every tests' environment)
+    from scm4opt.io.report import rcmip_rows  # noqa: PLC0415
+
     scenario, member_id = labels
     rows = rcmip_rows(rep, SimpleNamespace(cfg=cfg, t=t), r_compat=False).set_index(
         "variable"
@@ -104,6 +104,13 @@ def annual_rows(rep, t, cfg, variables, *, labels):
 
 def erf_case() -> None:
     """ERF-driven from equilibrium: DOECLIM driven by the total ERF directly"""
+    # Lazy import so tests load (scm4opt isn't in every tests' environment)
+    from scm4opt.core.config import config_from_flags  # noqa: PLC0415
+    from scm4opt.io.inputs import TimeAxis  # noqa: PLC0415
+    from scm4opt.io.report import total_heat_uptake  # noqa: PLC0415
+    from scm4opt.physics.doeclim import load_doeclim_params  # noqa: PLC0415
+    from scm4opt.scenarios import forward  # noqa: PLC0415
+
     directory = HERE / "erf-driven-from-equilibrium"
     inputs = pd.read_csv(directory / "input.csv").set_index(INDEX)
     rows = []
@@ -136,6 +143,14 @@ def erf_case() -> None:
 
 def rcmip3_case(directory_name, experiments, variable, unit, first_year=1850):
     """CO2-only experiments: SCM4OPT's RCMIP phase 3 runs (with standard options)"""
+    # Lazy import so tests load (scm4opt isn't in every tests' environment)
+    from scm4opt.core.config import config_from_flags  # noqa: PLC0415
+    from scm4opt.io.inputs import load_inputs  # noqa: PLC0415
+    from scm4opt.io.report import build_report  # noqa: PLC0415
+    from scm4opt.physics.doeclim import load_doeclim_params  # noqa: PLC0415
+    from scm4opt.scenarios import forward  # noqa: PLC0415
+    from scm4opt.scenarios.rcmip3_data import RCMIP3_STANDARD_OPTIONS  # noqa: PLC0415
+
     dat_dir = Path(os.environ["SCM4OPT_DATA"])
     directory = HERE / directory_name
     input_rows, rows = [], []
@@ -176,6 +191,9 @@ def rcmip3_case(directory_name, experiments, variable, unit, first_year=1850):
 
 def co2_concentrations(inp, last_year):
     """The CO2 concentrations of an RCMIP phase 3 input, at the start of each year"""
+    # Lazy import so tests load (scm4opt isn't in every tests' environment)
+    from scm4opt.scenarios import forward  # noqa: PLC0415
+
     co2_0 = forward.load_params(inp.cfg, inp.t.n)["chem"].co2_0
     years = range(inp.t.first_year, last_year + 1)
     return pd.Series(
