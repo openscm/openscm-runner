@@ -2,10 +2,10 @@
 Translating between our names (and units) and SCM4OPT's
 
 SCM4OPT reports its outputs with the RCMIP phase 3 variable names.
-Where openscm-runner uses other names for the same quantity
-(e.g. `Effective Radiative Forcing|CO2`, as the MAGICC AR6 adapters,
-and `Effective Radiative Forcing|Anthropogenic|CO2`,
-as `STANDARD_OUTPUT_VARIABLES`), we offer both.
+We offer each output under one name only, openscm-runner's:
+the name the MAGICC AR6 adapters use (and openscm-runner's shared tests,
+e.g. `Effective Radiative Forcing|CO2`).
+Outputs no other adapter offers keep their RCMIP phase 3 names.
 Unit conversions of the inputs are done with openscm-units.
 """
 
@@ -39,8 +39,8 @@ _ANTHRO = f"{_ERF}|Anthropogenic"
 
 COUPLED_OUTPUT_VARIABLES: Mapping[str, str] = {
     **ERF_OUTPUT_VARIABLES,
-    f"{_ERF}|Anthropogenic": _ANTHRO,
     # As the MAGICC AR6 adapters
+    f"{_ERF}|Anthropogenic": _ANTHRO,
     f"{_ERF}|CO2": f"{_ANTHRO}|CO2",
     f"{_ERF}|CH4": f"{_ANTHRO}|CH4",
     f"{_ERF}|N2O": f"{_ANTHRO}|N2O",
@@ -52,9 +52,6 @@ COUPLED_OUTPUT_VARIABLES: Mapping[str, str] = {
     f"{_ERF}|Land-use Change": f"{_ANTHRO}|Albedo Change",
     f"{_ERF}|Solar": f"{_ERF}|Natural|Solar",
     f"{_ERF}|Volcanic": f"{_ERF}|Natural|Volcanic",
-    # As STANDARD_OUTPUT_VARIABLES
-    f"{_ANTHRO}|CO2": f"{_ANTHRO}|CO2",
-    f"{_ANTHRO}|Aerosol": f"{_ANTHRO}|Aerosol",
     # Other SCM4OPT outputs, with their RCMIP phase 3 names
     f"{_ANTHRO}|Other|BC on Snow": f"{_ANTHRO}|Other|BC on Snow",
     f"{_ANTHRO}|Other|Contrails and Contrail-induced Cirrus": (
@@ -152,11 +149,11 @@ def from_scm4opt_output(
     return pd.DataFrame(rows, index=index, columns=list(data.columns))
 
 
-def get_input_timeseries(
-    inp: pd.DataFrame, variable: str, unit: str, *, callable_name: str
-) -> pd.Series[float]:
+def get_inputs(
+    inp: pd.DataFrame, units: Mapping[str, str], *, callable_name: str
+) -> pd.DataFrame:
     """
-    Get one input timeseries, converted to the unit SCM4OPT's interface takes
+    Get the input timeseries SCM4OPT's interface takes, converted to its units
 
     Parameters
     ----------
@@ -164,11 +161,8 @@ def get_input_timeseries(
         Input of one experiment
         (`variable`, `region` and `unit` index levels, years as columns)
 
-    variable
-        Variable to get
-
-    unit
-        Unit to convert to
+    units
+        Variables to get and the unit to convert each one to
 
     callable_name
         Name of the callable that needs the conversion (used in error messages)
@@ -176,34 +170,55 @@ def get_input_timeseries(
     Returns
     -------
     :
-        Timeseries, (integer) years as the index
+        The timeseries of `units`' variables, in that order and in those units
+        (`variable`, `region` and `unit` index levels, integer years as columns)
 
     Raises
     ------
     ValueError
-        The input doesn't have exactly one timeseries of `variable`
+        The input doesn't have exactly one timeseries of each variable
     """
-    rows = inp[inp.index.get_level_values("variable") == variable]
-    if rows.shape[0] != 1:
-        msg = f"Expected exactly one {variable} timeseries, received {rows.shape[0]}"
-        raise ValueError(msg)
+    variables = inp.index.get_level_values("variable")
+    rows = []
+    for variable, unit in units.items():
+        selected = inp[variables == variable].droplevel(
+            [n for n in inp.index.names if n not in INPUT_TIMESERIES_LEVELS]
+        )
+        if selected.shape[0] != 1:
+            msg = (
+                f"Expected exactly one {variable} timeseries, "
+                f"received {selected.shape[0]}"
+            )
+            raise ValueError(msg)
 
-    values = rows.iloc[0].astype(float)
-    values.index = [int(y) for y in values.index]
-    from_unit = rows.index.get_level_values("unit")[0]
-    if from_unit == unit:
-        return values
+        from_unit = selected.index.get_level_values("unit")[0]
+        factor = (
+            1.0
+            if from_unit == unit
+            else _conversion_factor(from_unit, unit, callable_name=callable_name)
+        )
+        rows.append(
+            selected.reorder_levels(list(INPUT_TIMESERIES_LEVELS))
+            .rename({from_unit: unit}, level="unit")
+            .astype(float)
+            * factor
+        )
 
+    out = pd.concat(rows)
+    out.columns = [int(y) for y in out.columns]
+    return out
+
+
+def _conversion_factor(from_unit: str, to_unit: str, *, callable_name: str) -> float:
     openscm_units = import_optional_dependency(
         "openscm_units",
         requirement="openscm-units",
         callable_name=callable_name,
         extra="scm4opt-v4",
     )
-    factor = float(
-        openscm_units.unit_registry.Quantity(1.0, from_unit).to(unit).magnitude
+    return float(
+        openscm_units.unit_registry.Quantity(1.0, from_unit).to(to_unit).magnitude
     )
-    return values * factor
 
 
 def get_experiment_levels(inp: pd.DataFrame) -> dict[str, object]:

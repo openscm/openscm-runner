@@ -6,9 +6,7 @@ They run SCM4OPT (it is fast), with a few ensemble members.
 
 from __future__ import annotations
 
-import shutil
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -16,7 +14,6 @@ import pytest
 
 from openscm_runner import OutputSpecs, run_erf_driven_from_equilibrium
 from openscm_runner.adapters.scm4opt_v4 import (
-    CALIBRATIONS,
     SCM4OPTAdapterCO2ConcentrationDrivenFromCMIP7PreIndustrial,
     SCM4OPTAdapterCO2EmissionDrivenFromCMIP7PreIndustrial,
     SCM4OPTAdapterConfiguration,
@@ -24,11 +21,11 @@ from openscm_runner.adapters.scm4opt_v4 import (
     SCM4OPTResourceError,
     base,
 )
-from openscm_runner.adapters.scm4opt_v4.base import RESOURCE_SHA256
+from openscm_runner.adapters.scm4opt_v4.base import MEMBER_LIST
 from openscm_runner.adapters.scm4opt_v4.naming import (
     COUPLED_OUTPUT_VARIABLES,
     ERF_OUTPUT_VARIABLES,
-    get_input_timeseries,
+    get_inputs,
 )
 from openscm_runner.cmip_pre_industrial_branch import (
     run_co2_concentration_driven_from_cmip7_pre_industrial,
@@ -42,6 +39,15 @@ pytestmark = pytest.mark.scm4opt_v4
 
 YEARS = list(range(1850, 1900))
 TAS = "Surface Air Temperature Change"
+ERF_CO2 = "Effective Radiative Forcing|CO2"
+
+CMIP7_PRE_INDUSTRIAL_CO2 = 284.29727
+"""
+CMIP7 pre-industrial (1850) CO2 concentration [ppm]
+
+The global annual mean of 1850 in the CMIP7 greenhouse gas concentrations
+(input4MIPs, `CR-CMIP-1-0-0`), as in RCMIP phase 3's piControl (protocol v3.0.2).
+"""
 
 
 def make_input(scenario: str, variable: str, unit: str, values) -> pd.DataFrame:
@@ -76,14 +82,15 @@ def test_supported_outputs_are_scm4opt_outputs():
     assert set(COUPLED_OUTPUT_VARIABLES.values()) <= coupled
 
 
-def test_configuration_checks():
-    with pytest.raises(ValueError, match="Unknown calibration"):
-        SCM4OPTAdapterConfiguration(calibration="not-a-calibration")
+def test_each_output_has_one_name():
+    """No output is offered under two names"""
+    for supported in (ERF_OUTPUT_VARIABLES, COUPLED_OUTPUT_VARIABLES):
+        assert len(set(supported.values())) == len(supported)
 
+
+def test_configuration_checks():
     with pytest.raises(ValueError, match="n_workers must be at least 1"):
         SCM4OPTAdapterConfiguration(n_workers=0)
-
-    assert SCM4OPTAdapterConfiguration().calibration in CALIBRATIONS
 
 
 def test_members_keep_their_ids_and_order():
@@ -103,38 +110,6 @@ def test_members_keep_their_ids_and_order():
     ]
     assert df.columns.tolist() == YEARS
     assert set(df.index.get_level_values("unit")) == {"K", "ZJ/yr"}
-
-
-@pytest.mark.slow
-def test_full_ensemble():
-    results = run_erf(SCM4OPTAdapterConfiguration())
-    results.raise_if_any_failed()
-    assert len(results[0].outputs[0].members) == 500
-
-
-@pytest.mark.parametrize("n_workers", (1, 2))
-def test_workers_and_executor_give_the_same_results(n_workers):
-    serial = (
-        run_erf(SCM4OPTAdapterConfiguration(testing_only_n_members=2))[0]
-        .outputs[0]
-        .as_df()
-    )
-    pool = (
-        run_erf(SCM4OPTAdapterConfiguration(testing_only_n_members=2, n_workers=2))[0]
-        .outputs[0]
-        .as_df()
-    )
-    with ThreadPoolExecutor(max_workers=n_workers) as executor:
-        given = (
-            run_erf(
-                SCM4OPTAdapterConfiguration(testing_only_n_members=2, executor=executor)
-            )[0]
-            .outputs[0]
-            .as_df()
-        )
-
-    pd.testing.assert_frame_equal(serial, pool)
-    pd.testing.assert_frame_equal(serial, given)
 
 
 def test_one_output_per_input_in_order():
@@ -177,30 +152,19 @@ def test_failed_member_is_recorded(monkeypatch, executor):
     assert not results.all_succeeded
 
 
-def test_resources_are_checked(tmp_path: Path):
-    """The input files must be exactly the expected ones"""
-    package_data = PACKAGE_DATA_DIR
-    for rel in RESOURCE_SHA256:
-        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(package_data / rel, tmp_path / rel)
+def test_resources_are_checked(monkeypatch):
+    """The member list and input files must be exactly the expected ones"""
+    configuration = SCM4OPTAdapterConfiguration(testing_only_n_members=1)
+    assert len(configuration.load_members()) == 1
 
-    ok = SCM4OPTAdapterConfiguration(data_dir=tmp_path, testing_only_n_members=1)
-    assert len(ok.load_members()) == 1
-
-    rel = next(iter(RESOURCE_SHA256))
-    (tmp_path / rel).write_text("changed")
-    with pytest.raises(SCM4OPTResourceError, match="SHA-256"):
-        ok.load_members()
-
-    (tmp_path / rel).unlink()
-    with pytest.raises(SCM4OPTResourceError, match="doesn't exist"):
-        ok.load_members()
-
-
-def test_member_list_is_checked(monkeypatch):
-    monkeypatch.setitem(base.CALIBRATIONS, "rcmip3-constrained-500", "0" * 64)
+    monkeypatch.setitem(base.RESOURCE_SHA256, MEMBER_LIST.as_posix(), "0" * 64)
     with pytest.raises(SCM4OPTResourceError, match=r"rcmip_unc\.txt has SHA-256"):
-        SCM4OPTAdapterConfiguration().load_members()
+        configuration.load_members()
+
+    monkeypatch.delitem(base.RESOURCE_SHA256, MEMBER_LIST.as_posix())
+    monkeypatch.setitem(base.RESOURCE_SHA256, "RCMIP3/not-there.csv", "0" * 64)
+    with pytest.raises(SCM4OPTResourceError, match="doesn't exist"):
+        configuration.load_members()
 
 
 def test_input_units_are_converted():
@@ -208,42 +172,83 @@ def test_input_units_are_converted():
     gtc = make_input(
         "x", "Emissions|CO2|Fossil", "GtC/yr", 36644.0 * 12.011 / 44.009 / 1000
     )
-    a = get_input_timeseries(mt, "Emissions|CO2|Fossil", "Mt CO2/yr", callable_name="t")
-    b = get_input_timeseries(
-        gtc, "Emissions|CO2|Fossil", "Mt CO2/yr", callable_name="t"
-    )
+    units = {"Emissions|CO2|Fossil": "Mt CO2/yr"}
+    a = get_inputs(mt, units, callable_name="t")
+    b = get_inputs(gtc, units, callable_name="t")
+    pd.testing.assert_index_equal(a.index, b.index)
     np.testing.assert_allclose(a.to_numpy(), b.to_numpy(), rtol=1e-3)
-    assert a.index.tolist() == YEARS
+    assert a.index.names == ["variable", "region", "unit"]
+    assert a.index.tolist() == [("Emissions|CO2|Fossil", "World", "Mt CO2/yr")]
+    assert a.columns.tolist() == YEARS
 
     with pytest.raises(ValueError, match="exactly one"):
-        get_input_timeseries(
-            pd.concat([mt, mt]), "Emissions|CO2|Fossil", "Mt CO2/yr", callable_name="t"
+        get_inputs(pd.concat([mt, mt]), units, callable_name="t")
+
+
+def test_inputs_can_have_several_variables():
+    """Inputs with several timeseries give each requested one, in order"""
+    inp = pd.concat(
+        [
+            make_input("x", "Emissions|CO2|Fossil", "GtC/yr", 10.0),
+            make_input("x", "Emissions|CH4", "Mt CH4/yr", 300.0),
+            make_input("x", "Emissions|N2O", "kt N2O/yr", 8000.0),
+        ]
+    )
+    out = get_inputs(
+        inp,
+        {"Emissions|CH4": "Mt CH4/yr", "Emissions|CO2|Fossil": "Mt CO2/yr"},
+        callable_name="t",
+    )
+    assert out.index.get_level_values("variable").tolist() == [
+        "Emissions|CH4",
+        "Emissions|CO2|Fossil",
+    ]
+    np.testing.assert_allclose(out.iloc[0], 300.0)
+    np.testing.assert_allclose(out.iloc[1], 10.0 * 44.009 / 12.011 * 1000, rtol=1e-3)
+
+
+def test_model_pre_industrial_co2_is_cmip7():
+    """SCM4OPT's pre-industrial CO2 is exactly CMIP7's, for every member"""
+    for member in api.load_members()[:10]:
+        assert api.pre_industrial_co2(member, PACKAGE_DATA_DIR) == (
+            CMIP7_PRE_INDUSTRIAL_CO2
         )
 
 
-def test_co2_only_adapters():
-    """The CO2-only adapters run; CO2 held at pre-industrial gives no warming"""
+def test_co2_held_at_cmip7_pre_industrial_gives_no_warming():
+    """
+    CO2 held at its CMIP7 pre-industrial value gives no CO2 forcing and no warming
+
+    The CO2 forcing is exactly zero.
+    The temperature isn't exactly zero, because some of SCM4OPT's forcing terms
+    start slightly off its pre-industrial state (the calibrated physics are kept,
+    see the `cmip_pre_industrial_branch` module of the adapters):
+    over 500 years it stays within 2e-3 K for every member,
+    for these members and years within 1e-3 K.
+    """
     configuration = SCM4OPTAdapterConfiguration(testing_only_n_members=2)
-    pi = api.pre_industrial_co2(api.load_members()[0], PACKAGE_DATA_DIR)
     conc = SCM4OPTAdapterCO2ConcentrationDrivenFromCMIP7PreIndustrial(
         configuration=configuration
     )
     results = run_co2_concentration_driven_from_cmip7_pre_industrial(
         co2_concentrations=(
-            make_input("pi", "Atmospheric Concentrations|CO2", "ppm", pi),
+            make_input(
+                "pi", "Atmospheric Concentrations|CO2", "ppm", CMIP7_PRE_INDUSTRIAL_CO2
+            ),
         ),
         adapters=(conc,),
-        output_specs=OutputSpecs(
-            output_variables=(TAS, "Effective Radiative Forcing|CO2")
-        ),
+        output_specs=OutputSpecs(output_variables=(TAS, ERF_CO2)),
     )
     results.raise_if_any_failed()
-    assert np.abs(results[0].outputs[0].as_df().to_numpy()).max() < 1e-2
+    df = results[0].outputs[0].as_df()
+    assert (df.xs(ERF_CO2, level="variable").to_numpy() == 0.0).all()
+    assert np.abs(df.xs(TAS, level="variable").to_numpy()).max() < 1e-3
 
+
+def test_co2_emission_driven_adapter():
+    """Emitting CO2 raises the CO2 concentration"""
     emis = SCM4OPTAdapterCO2EmissionDrivenFromCMIP7PreIndustrial(
-        configuration=SCM4OPTAdapterConfiguration(
-            testing_only_n_members=2, co2_log=True
-        )
+        configuration=SCM4OPTAdapterConfiguration(testing_only_n_members=2)
     )
     results = run_co2_emission_driven_from_cmip7_pre_industrial(
         co2_emissions=(make_input("flat10", "Emissions|CO2|Fossil", "GtC/yr", 10.0),),

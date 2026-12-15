@@ -217,7 +217,6 @@ jobs:
           uv run --group tests coverage report --include='*/adapters/magicc_ar6/*' --show-missing --skip-covered --fail-under=100
 
   # The SCM4OPT adapters' tests (unit, integration and acceptance).
-  # SCM4OPT is a pure-Python package from PyPI, with its data, so no secrets are needed.
   tests-scm4opt-v4:
     name: Test SCM4OPT (${{ matrix.os }}, Python ${{ matrix.python-version }})
     strategy:
@@ -228,6 +227,11 @@ jobs:
           - os: "ubuntu-latest"
             python-version: "3.10"
           - os: "ubuntu-latest"
+            python-version: "3.14"
+          # Other operating systems (SCM4OPT is pure Python)
+          - os: "macos-latest"
+            python-version: "3.14"
+          - os: "windows-latest"
             python-version: "3.14"
     runs-on: "${{ matrix.os }}"
     defaults:

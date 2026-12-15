@@ -12,7 +12,7 @@ from openscm_runner.output import OpenSCMRunnerOutput
 from openscm_runner.output_specs import OutputSpecs
 
 from .base import SCM4OPTAdapterConfiguration, SCM4OPTExperiment, run_experiments
-from .naming import ERF_OUTPUT_VARIABLES, get_experiment_levels, get_input_timeseries
+from .naming import ERF_OUTPUT_VARIABLES, get_experiment_levels, get_inputs
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -66,13 +66,11 @@ class SCM4OPTAdapterERFDrivenFromEquilibrium:
         experiments = [
             SCM4OPTExperiment(
                 function="run_erf_driven",
-                timeseries=get_input_timeseries(
+                inputs=get_inputs(
                     inp,
-                    "Effective Radiative Forcing",
-                    "W/m^2",
+                    {"Effective Radiative Forcing": "W/m^2"},
                     callable_name=type(self).__name__,
                 ),
-                kwargs={},
                 experiment_levels=get_experiment_levels(inp),
             )
             for inp in erf

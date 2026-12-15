@@ -2869,7 +2869,7 @@ requires-dist = [
     { name = "pandas-openscm", marker = "extra == 'magicc-ar6'", specifier = ">=0.9.0" },
     { name = "pooch", marker = "extra == 'magicc-ar6'", specifier = ">=1.8.0" },
     { name = "requests", marker = "extra == 'magicc-ar6'", specifier = ">=2.19.0" },
-    { name = "scm4opt", marker = "extra == 'scm4opt-v4'", specifier = ">=4.3.0" },
+    { name = "scm4opt", marker = "extra == 'scm4opt-v4'", specifier = ">=4.3.0,<5" },
 ]
 provides-extras = ["magicc-ar6", "scm4opt-v4", "full"]
 

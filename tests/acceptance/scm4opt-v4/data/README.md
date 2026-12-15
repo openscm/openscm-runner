@@ -5,8 +5,9 @@ SCM4OPT(PY) (the `scm4opt` package) with its RCMIP phase 3 calibration
 
 ## How the data is generated
 
-The model team generates the data with `generate_data.py`
-(see its docstring for how to run it).
+The model team generates the data with
+[`tools/openscm_runner/generate_acceptance_data.py`](https://github.com/SooClimate/SCM4OPT_PY/tree/main/tools/openscm_runner)
+in SCM4OPT's repository (see its docstring for how to run it).
 It never imports `openscm_runner`, nor `scm4opt.api` (the interface the adapters use):
 
 - **ERF-driven from equilibrium**: SCM4OPT's energy balance model (DOECLIM)

@@ -16,7 +16,7 @@ Implemented:
 
 Layers:
 
-- `base`: the configuration (calibration, data directory, parallelisation)
+- `base`: the calibration, the configuration (parallelisation)
   and running, shared by the adapters
 - `erf`, `cmip_pre_industrial_branch`: the adapters
 - `naming`: translating our names and units to and from SCM4OPT's
@@ -26,7 +26,7 @@ Its outputs are annual means (temperatures, heat uptake, forcing, concentrations
 carbon pools) or, for the ocean heat content, the value at the start of the year.
 """
 
-from .base import CALIBRATIONS, SCM4OPTAdapterConfiguration, SCM4OPTResourceError
+from .base import CALIBRATION, SCM4OPTAdapterConfiguration, SCM4OPTResourceError
 from .cmip_pre_industrial_branch import (
     SCM4OPTAdapterCO2ConcentrationDrivenFromCMIP7PreIndustrial,
     SCM4OPTAdapterCO2EmissionDrivenFromCMIP7PreIndustrial,
@@ -34,7 +34,7 @@ from .cmip_pre_industrial_branch import (
 from .erf import SCM4OPTAdapterERFDrivenFromEquilibrium
 
 __all__ = [
-    "CALIBRATIONS",
+    "CALIBRATION",
     "SCM4OPTAdapterCO2ConcentrationDrivenFromCMIP7PreIndustrial",
     "SCM4OPTAdapterCO2EmissionDrivenFromCMIP7PreIndustrial",
     "SCM4OPTAdapterConfiguration",

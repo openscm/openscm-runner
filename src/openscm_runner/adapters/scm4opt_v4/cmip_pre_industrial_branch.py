@@ -5,11 +5,29 @@ Implemented: the CO2-only experiments branching off CMIP7 pre-industrial.
 
 The pre-industrial state is that of SCM4OPT's RCMIP phase 3 piControl
 (concentration-driven) and esm-piControl (CO2 emission-driven) runs,
-from the CMIP7 1850 values of RCMIP phase 3 (protocol v3.0.2; 284.3 ppm CO2).
+from the CMIP7 1850 values of RCMIP phase 3 (protocol v3.0.2).
 Everything other than CO2 is held at it for the whole run:
 non-CO2 concentrations and emissions, no natural forcing (solar and volcanic ERF zero)
 and no land-use change.
 The forcing is relative to this state.
+
+This state is CMIP7's except for small differences,
+which we keep so that the physics are those the ensemble was calibrated with:
+
+- CO2 (284.29727 ppm) and N2O (271.57 ppb) are exactly CMIP7's.
+  CH4 is CMIP7's for members with the Myhre et al. (1998) CH4 forcing (798.80 ppb),
+  2.4 ppb lower for members with the Etminan et al. (2016) one
+  (SCM4OPT's CH4 inputs are relative to one baseline for both).
+- Some forcing terms start slightly off this state:
+  the stratospheric ozone forcing (its lagged N2O and halogen terms
+  start from SCM4OPT's own 1850 state) settles within about ten years
+  to an offset of up to 2.3e-3 W/m^2 (median 2e-5 W/m^2),
+  and the tropospheric ozone forcing is -0.01 W/m^2 in the first 1/6-year step
+  (gone within a year).
+
+So with CO2 held at its pre-industrial value, the CO2 forcing is exactly zero
+but the temperature isn't exactly zero: it stays within 2e-3 K
+(over 500 years, every member).
 SCM4OPT's chemistry stays on, so CO2-driven warming still changes,
 e.g., the tropospheric ozone forcing (see decisions B16 and B18).
 """
@@ -30,7 +48,7 @@ from .base import SCM4OPTAdapterConfiguration, SCM4OPTExperiment, run_experiment
 from .naming import (
     COUPLED_OUTPUT_VARIABLES,
     get_experiment_levels,
-    get_input_timeseries,
+    get_inputs,
 )
 
 
@@ -81,13 +99,11 @@ class SCM4OPTAdapterCO2ConcentrationDrivenFromCMIP7PreIndustrial:
         experiments = [
             SCM4OPTExperiment(
                 function="run_co2_concentration_driven",
-                timeseries=get_input_timeseries(
+                inputs=get_inputs(
                     inp,
-                    "Atmospheric Concentrations|CO2",
-                    "ppm",
+                    {"Atmospheric Concentrations|CO2": "ppm"},
                     callable_name=type(self).__name__,
                 ),
-                kwargs={"co2_log": self.configuration.co2_log},
                 experiment_levels=get_experiment_levels(inp),
             )
             for inp in co2_concentrations
@@ -149,13 +165,11 @@ class SCM4OPTAdapterCO2EmissionDrivenFromCMIP7PreIndustrial:
         experiments = [
             SCM4OPTExperiment(
                 function="run_co2_emission_driven",
-                timeseries=get_input_timeseries(
+                inputs=get_inputs(
                     inp,
-                    "Emissions|CO2|Fossil",
-                    "Mt CO2/yr",
+                    {"Emissions|CO2|Fossil": "Mt CO2/yr"},
                     callable_name=type(self).__name__,
                 ),
-                kwargs={"co2_log": self.configuration.co2_log},
                 experiment_levels=get_experiment_levels(inp),
             )
             for inp in co2_emissions

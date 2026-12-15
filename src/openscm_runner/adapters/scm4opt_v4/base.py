@@ -8,7 +8,7 @@ import hashlib
 import multiprocessing
 from collections.abc import Mapping, Sequence
 from concurrent.futures import Executor, Future, ProcessPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -23,28 +23,26 @@ from .naming import from_scm4opt_output, to_scm4opt_names
 SCM4OPT_REQUIREMENT = "scm4opt"
 """Package that provides SCM4OPT (its in-memory interface is `scm4opt.api`)"""
 
-CALIBRATIONS: Mapping[str, str] = {
-    # The 500-member ensemble of SCM4OPT(PY)v4.0's RCMIP phase 3 submission (v5.0.2):
-    # constrained on the six RCMIP phase 3 targets and the AR6 ECS range,
-    # members with ECS above 5.5 K excluded
-    "rcmip3-constrained-500": (
-        "f22dd54390aeab54659cf46047e3a69e493226fe9d53fab4a86c4a62d10772ed"
-    ),
-}
+CALIBRATION = "rcmip3-constrained-500"
 """
-Calibrations: name to the SHA-256 of their member list
+Calibration (ensemble) the adapters run
 
-The member list (`ensemble/rcmip_unc.txt` in the scm4opt package's data)
-holds the model options of every ensemble member.
+The 500-member ensemble of SCM4OPT(PY)v4.0's RCMIP phase 3 submission (v5.0.2):
+constrained on the six RCMIP phase 3 targets and the AR6 ECS range,
+members with ECS above 5.5 K excluded.
+Each member's model options (in the member list) include its forcing formulas,
+e.g. Etminan et al. (2016) or the logarithmic CO2 forcing.
 """
 
-DEFAULT_CALIBRATION = "rcmip3-constrained-500"
-"""Calibration used if none is given"""
+MEMBER_LIST_SHA256 = "f22dd54390aeab54659cf46047e3a69e493226fe9d53fab4a86c4a62d10772ed"
+"""SHA-256 of the calibration's member list"""
 
 MEMBER_LIST = Path("ensemble") / "rcmip_unc.txt"
 """Member list, relative to the scm4opt package's data directory"""
 
 RESOURCE_SHA256: Mapping[str, str] = {
+    # The calibration
+    MEMBER_LIST.as_posix(): MEMBER_LIST_SHA256,
     # Pre-industrial control inputs of the experiments branching off pre-industrial
     "RCMIP3/piControl.csv": (
         "c676a7490f81df1b4e0f229dc7e3a7c3bcf2ae85e4bc147cf68a74bd9dfd00c4"
@@ -59,7 +57,10 @@ RESOURCE_SHA256: Mapping[str, str] = {
         "4a276a74fd70ab24428479795ed50778fc18bd382ea2293bccb116927c95ddc1"
     ),
 }
-"""Input files the adapters need (relative to the data directory) and their SHA-256"""
+"""
+Files the adapters need (relative to the scm4opt package's data directory)
+and their SHA-256
+"""
 
 
 class SCM4OPTResourceError(ValueError):
@@ -112,25 +113,12 @@ class SCM4OPTAdapterConfiguration:
 
     Every SCM4OPT adapter takes one of these.
     The same configuration can be used for all of them.
+    It only sets how the runs are done, not the science:
+    the adapters always run the calibration [CALIBRATION][(m).]
+    with the data shipped with the scm4opt package.
 
     SCM4OPT runs in the calling process (or in worker processes),
     in memory: it reads only its own data files and writes nothing.
-    """
-
-    calibration: str = DEFAULT_CALIBRATION
-    """
-    Calibration (ensemble) to run, a key of [CALIBRATIONS][(m).]
-
-    Its member list's hash is checked before running.
-    """
-
-    data_dir: Path | None = None
-    """
-    SCM4OPT's data directory
-
-    If `None`, the data shipped with the scm4opt package.
-    The input files the adapters need are checked
-    against [RESOURCE_SHA256][(m).] before running.
     """
 
     n_workers: int = 1
@@ -153,17 +141,6 @@ class SCM4OPTAdapterConfiguration:
     which we make (and shut down) for each call.
     """
 
-    co2_log: bool | None = None
-    """
-    Whether the CO2 forcing takes its logarithmic form
-
-    If `None`, each member's own choice
-    (Etminan et al. (2016), or logarithmic with the Myhre et al. (1998) forcing).
-    The logarithmic form is what SCM4OPT's RCMIP phase 3 runs use
-    for experiments in which CO2 falls below its pre-industrial value.
-    Only used by the concentration- and emission-driven adapters.
-    """
-
     testing_only_n_members: int | None = None
     """
     Only run the first this many members of the ensemble (for testing only)
@@ -177,26 +154,10 @@ class SCM4OPTAdapterConfiguration:
     ///
     """
 
-    scm4opt_data_dir: Path = field(init=False, repr=False, compare=False)
-    """Data directory used (`data_dir`, or the scm4opt package's)"""
-
     def __post_init__(self) -> None:  # noqa: D105
-        if self.calibration not in CALIBRATIONS:
-            msg = (
-                f"Unknown calibration {self.calibration!r} "
-                f"(available: {sorted(CALIBRATIONS)})"
-            )
-            raise ValueError(msg)
-
         if self.n_workers < 1:
             msg = f"n_workers must be at least 1, received {self.n_workers}"
             raise ValueError(msg)
-
-        object.__setattr__(
-            self,
-            "scm4opt_data_dir",
-            Path(self.data_dir) if self.data_dir is not None else _package_data_dir(),
-        )
 
     def load_members(self) -> tuple[Any, ...]:
         """
@@ -213,23 +174,30 @@ class SCM4OPTAdapterConfiguration:
             The member list or an input file isn't the expected one
         """
         api = import_scm4opt_api("SCM4OPTAdapterConfiguration.load_members")
-        member_list = _package_data_dir() / MEMBER_LIST
-        check_sha256(member_list, CALIBRATIONS[self.calibration])
+        data_dir = package_data_dir()
         for rel, expected in RESOURCE_SHA256.items():
-            check_sha256(self.scm4opt_data_dir / rel, expected)
+            check_sha256(data_dir / rel, expected)
 
-        members = api.load_members(member_list)
+        members = api.load_members(data_dir / MEMBER_LIST)
         if self.testing_only_n_members is not None:
             members = members[: self.testing_only_n_members]
 
         return tuple(members)
 
 
-def _package_data_dir() -> Path:
+def package_data_dir() -> Path:
+    """
+    Get the scm4opt package's data directory
+
+    Returns
+    -------
+    :
+        Data directory
+    """
     config = import_optional_dependency(
         "scm4opt.core.config",
         requirement=SCM4OPT_REQUIREMENT,
-        callable_name="SCM4OPTAdapterConfiguration",
+        callable_name="package_data_dir",
         extra="scm4opt-v4",
     )
     return Path(config.PACKAGE_DATA_DIR)
@@ -269,18 +237,19 @@ class SCM4OPTExperiment:
     function: str
     """Function of `scm4opt.api` that runs one ensemble member"""
 
-    timeseries: pd.Series[float]
-    """Input timeseries (in the unit `function` takes), years as the index"""
+    inputs: pd.DataFrame
+    """
+    Input timeseries, in the units `function` takes
 
-    kwargs: Mapping[str, Any]
-    """Further keyword arguments of `function`"""
+    `variable`, `region` and `unit` index levels, years as columns
+    """
 
     experiment_levels: Mapping[str, Any]
     """Index levels (and their values) that identify the experiment"""
 
 
 def run_member(
-    function: str, timeseries: pd.Series[float], member: Any, kwargs: Mapping[str, Any]
+    function: str, inputs: pd.DataFrame, member: Any, kwargs: Mapping[str, Any]
 ) -> pd.DataFrame:
     """
     Run one ensemble member (a task, so it can run in a worker process)
@@ -290,14 +259,14 @@ def run_member(
     function
         Function of `scm4opt.api` to run
 
-    timeseries
+    inputs
         Input timeseries
 
     member
         Ensemble member (`scm4opt.api.Member`)
 
     kwargs
-        Further keyword arguments of `function`
+        Keyword arguments of `function`
 
     Returns
     -------
@@ -305,7 +274,7 @@ def run_member(
         Outputs (SCM4OPT's names)
     """
     api = import_scm4opt_api("run_member")
-    out: pd.DataFrame = getattr(api, function)(timeseries, member, **kwargs)
+    out: pd.DataFrame = getattr(api, function)(inputs, member, **kwargs)
     return out
 
 
@@ -339,18 +308,15 @@ def run_experiments(
         One output per experiment, in order, with the members in ensemble order
     """
     members = configuration.load_members()
+    data_dir = package_data_dir()
     requested = output_specs.output_variables
     scm4opt_names = to_scm4opt_names(requested, supported)
     tasks = [
         (
             experiment.function,
-            experiment.timeseries,
+            experiment.inputs,
             member,
-            {
-                **experiment.kwargs,
-                "dat_dir": configuration.scm4opt_data_dir,
-                "variables": scm4opt_names,
-            },
+            {"dat_dir": data_dir, "variables": scm4opt_names},
         )
         for experiment in experiments
         for member in members
@@ -382,7 +348,7 @@ def run_experiments(
 
 
 def _run_tasks(
-    tasks: Sequence[tuple[str, pd.Series[float], Any, Mapping[str, Any]]],
+    tasks: Sequence[tuple[str, pd.DataFrame, Any, Mapping[str, Any]]],
     *,
     configuration: SCM4OPTAdapterConfiguration,
 ) -> list[pd.DataFrame | Exception]:
