@@ -4,8 +4,8 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal
 
-from openscm_runner.adapters.ciceroscm import emissions as cicero_emissions
-from openscm_runner.adapters.ciceroscm.emissions import (
+from openscm_runner.adapters.ciceroscm_ar7 import emissions as cicero_emissions
+from openscm_runner.adapters.ciceroscm_ar7.emissions import (
     GasSpec,
     cicero_emissions_unit,
     read_gaspam,

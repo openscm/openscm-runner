@@ -383,7 +383,10 @@ def prepare_scenario(
     Prepare CICERO AR7 inputs from one scenario and explicit resources
 
     Land-use forcing uses historical AFOLU through 2023 even if the scenario
-    owns that year in the emissions supplied to the model.
+    owns that year in the emissions supplied to the model. However, a 
+    matching check is applied to ensure that emissions align here.
+    Note also that decisions on what exactly the AR7 scenarios are
+    defined to be is not fully settled yet, see decision B23.
 
     Parameters
     ----------

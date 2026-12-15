@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal
 
-from openscm_runner.adapters.ciceroscm.natural_forcing import read_natural_forcing
+from openscm_runner.adapters.ciceroscm_ar7.natural_forcing import read_natural_forcing
 
 pytestmark = pytest.mark.ciceroscm
 

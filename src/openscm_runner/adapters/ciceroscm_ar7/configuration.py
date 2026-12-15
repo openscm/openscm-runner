@@ -1,7 +1,8 @@
 """Construction configuration shared by CICERO-SCM adapters."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from concurrent.futures import Executor
+from dataclasses import dataclass, field
 from string import hexdigits
 from types import MappingProxyType
 from typing import Generic, TypeVar
@@ -31,7 +32,7 @@ class CiceroAdapterConfiguration(Generic[PolicyT]):
     """Expected resource hashes, independent of the current file contents"""
 
     n_workers: int = 1
-    """Maximum number of workers"""
+    """Maximum native workers or target task partitions with an executor"""
 
     run_checks: bool = True
     """Whether to perform optional direct-call checks"""
@@ -41,6 +42,9 @@ class CiceroAdapterConfiguration(Generic[PolicyT]):
 
     model_version: str | None = None
     """Expected CICERO-SCM version; required when running an adapter"""
+
+    executor: Executor | None = field(default=None, compare=False, repr=False)
+    """Caller-owned executor for wrapper tasks; actual concurrency is executor-controlled"""
 
     def __post_init__(self) -> None:
         """Validate settings and freeze the expected checksum mapping"""

@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from openscm_runner.ar_scenarios import AdapterAR7Scenario
 
 
-class CiceroAR7Adapter:
+class CiceroAR7ScenarioAdapter:
     """
     Run AR7 emissions scenarios with an explicitly configured CICERO-SCM
 
@@ -113,11 +113,12 @@ class CiceroAR7Adapter:
             prepared,
             output_specs.output_variables,
             min(configuration.n_workers, len(prepared) * len(configurations)),
+            configuration.executor,
         )
         return translate_outputs(result, ar7_scenarios, metadata, member_ids, output_specs)
 
 
 if TYPE_CHECKING:
 
-    def _check_ar7_protocol(adapter: CiceroAR7Adapter) -> AdapterAR7Scenario:
+    def _check_ar7_protocol(adapter: CiceroAR7ScenarioAdapter) -> AdapterAR7Scenario:
         return adapter

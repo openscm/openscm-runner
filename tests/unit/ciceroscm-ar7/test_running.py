@@ -5,9 +5,9 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal
 
-from openscm_runner.adapters.ciceroscm import running
-from openscm_runner.adapters.ciceroscm.resources import CiceroResources
-from openscm_runner.adapters.ciceroscm.running import (
+from openscm_runner.adapters.ciceroscm_ar7 import running
+from openscm_runner.adapters.ciceroscm_ar7.resources import CiceroResources
+from openscm_runner.adapters.ciceroscm_ar7.running import (
     CiceroNotFoundError,
     check_native_version,
     run_native,
@@ -101,3 +101,109 @@ def test_distribution_must_return_a_dataframe(resources, monkeypatch):
     )
     with pytest.raises(TypeError, match="must return a pandas DataFrame"):
         run_native(resources, (), [], ("variable",), 1)
+
+
+def test_executor_runs_ordered_serial_wrapper_tasks(resources, monkeypatch):
+    calls = []
+
+    class FakeWrapper:
+        def __init__(self, scenariodata):
+            self.scenariodata = scenariodata
+
+        def run_over_cfgs(self, configurations, variables):
+            calls.append((self.scenariodata, configurations, variables))
+            return pd.DataFrame(
+                [
+                    {
+                        "scenario": self.scenariodata["scenname"],
+                        "run_id": configuration["Index"],
+                    }
+                    for configuration in configurations
+                ]
+            )
+
+    class ImmediateFuture:
+        def __init__(self, value):
+            self.value = value
+
+        def result(self):
+            return self.value
+
+    class ImmediateExecutor:
+        def submit(self, function, *args):
+            return ImmediateFuture(function(*args))
+
+    monkeypatch.setattr(running, "version", lambda name: "2.1.5")
+    monkeypatch.setattr(
+        running,
+        "import_module",
+        lambda name: SimpleNamespace(CSCMParWrapper=FakeWrapper),
+    )
+    configurations = tuple({"Index": f"member-{index}"} for index in range(4))
+    scenarios = [
+        {"scenname": "first", "nystart": "invalid"},
+        {"scenname": "second"},
+    ]
+
+    result = run_native(
+        resources,
+        configurations,
+        scenarios,
+        ("temperature",),
+        4,
+        ImmediateExecutor(),
+    )
+
+    assert result[["scenario", "run_id"]].values.tolist() == [
+        ["first", "member-0"],
+        ["first", "member-1"],
+        ["first", "member-2"],
+        ["first", "member-3"],
+        ["second", "member-0"],
+        ["second", "member-1"],
+        ["second", "member-2"],
+        ["second", "member-3"],
+    ]
+    assert len(calls) == 4
+    assert all(call[2] == ["temperature"] for call in calls)
+    assert all(call[0]["nystart"] == 1750 for call in calls)
+    assert all(call[0]["nyend"] == 2100 for call in calls)
+    assert all(call[0]["emstart"] == 1850 for call in calls)
+
+
+def test_executor_propagates_wrapper_task_failures(resources, monkeypatch):
+    class FakeWrapper:
+        def __init__(self, scenariodata):
+            pass
+
+        def run_over_cfgs(self, configurations, variables):
+            raise RuntimeError("wrapper task failed")
+
+    class DeferredFuture:
+        def __init__(self, function, args):
+            self.function = function
+            self.args = args
+
+        def result(self):
+            return self.function(*self.args)
+
+    class DeferredExecutor:
+        def submit(self, function, *args):
+            return DeferredFuture(function, args)
+
+    monkeypatch.setattr(running, "version", lambda name: "2.1.5")
+    monkeypatch.setattr(
+        running,
+        "import_module",
+        lambda name: SimpleNamespace(CSCMParWrapper=FakeWrapper),
+    )
+
+    with pytest.raises(RuntimeError, match="wrapper task failed"):
+        run_native(
+            resources,
+            ({"Index": "member"},),
+            [{"scenname": "scenario"}],
+            ("temperature",),
+            1,
+            DeferredExecutor(),
+        )

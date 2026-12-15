@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from openscm_runner.adapters.ciceroscm.output import OUTPUT_UNITS, translate_outputs
+from openscm_runner.adapters.ciceroscm_ar7.output import OUTPUT_UNITS, translate_outputs
 from openscm_runner.output_specs import STANDARD_OUTPUT_VARIABLES, OutputSpecs
 
 pytestmark = pytest.mark.ciceroscm

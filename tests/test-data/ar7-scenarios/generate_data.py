@@ -17,7 +17,7 @@ concentration CSVs for each selected scenario.
 
 This script intentionally has no CICERO-SCM-specific conversion. Its output
 is the canonical AR7 input accepted by openscm-runner. The existing
-`CiceroAR7Adapter` performs model-specific translation.
+`CiceroAR7ScenarioAdapter` performs model-specific translation.
 
 Run from this directory with:
 

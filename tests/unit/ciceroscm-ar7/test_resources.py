@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from openscm_runner.adapters.ciceroscm.configuration import CiceroAdapterConfiguration
-from openscm_runner.adapters.ciceroscm.resources import CiceroResources
+from openscm_runner.adapters.ciceroscm_ar7.configuration import CiceroAdapterConfiguration
+from openscm_runner.adapters.ciceroscm_ar7.resources import CiceroResources
 
 pytestmark = pytest.mark.ciceroscm
 

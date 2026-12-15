@@ -7,15 +7,15 @@ import pytest
 from pandas.testing import assert_frame_equal
 
 from openscm_runner import OutputSpecs, run_ar7_scenarios
-from openscm_runner.adapters.ciceroscm import (
+from openscm_runner.adapters.ciceroscm_ar7 import (
     CiceroAdapterConfiguration,
-    CiceroAR7Adapter,
+    CiceroAR7ScenarioAdapter,
 )
-from openscm_runner.adapters.ciceroscm import ar_scenarios as cicero_ar_scenarios
-from openscm_runner.adapters.ciceroscm import emissions as cicero_emissions
-from openscm_runner.adapters.ciceroscm.emissions import GasSpec, cicero_emissions_unit
-from openscm_runner.adapters.ciceroscm.resources import CiceroResources
-from openscm_runner.adapters.ciceroscm.scenario import (
+from openscm_runner.adapters.ciceroscm_ar7 import ar_scenarios as cicero_ar_scenarios
+from openscm_runner.adapters.ciceroscm_ar7 import emissions as cicero_emissions
+from openscm_runner.adapters.ciceroscm_ar7.emissions import GasSpec, cicero_emissions_unit
+from openscm_runner.adapters.ciceroscm_ar7.resources import CiceroResources
+from openscm_runner.adapters.ciceroscm_ar7.scenario import (
     CiceroScenarioPolicy,
     _natural,
     prepare_scenario,
@@ -247,12 +247,12 @@ def test_natural_emissions_require_complete_finite_single_column(tmp_path, probl
 def _adapter_configuration(resources, policy, **kwargs):
     expected = {name: entry["sha256"] for name, entry in resources.manifest().items()}
     return CiceroAdapterConfiguration(
-        resources, policy, model_version="2.1.3", expected_resource_sha256=expected,
+        resources, policy, model_version="2.1.5", expected_resource_sha256=expected,
         **kwargs,
     )
 
 
-def _fake_runner(resources, configurations, scenarios, variables, workers):
+def _fake_runner(resources, configurations, scenarios, variables, workers, executor=None):
     rows = []
     for scenario in reversed(scenarios):
         for configuration in reversed(configurations):
@@ -271,6 +271,26 @@ def _fake_runner(resources, configurations, scenarios, variables, workers):
                     }
                 )
     return pd.DataFrame(rows)
+
+
+def test_adapter_passes_configured_executor_to_native_runner(
+    scenario_setup, fake_version_check
+):
+    resources, policy, scenario = scenario_setup
+    executor = object()
+    received = []
+
+    def runner(*args):
+        received.append(args[-1])
+        return _fake_runner(*args)
+
+    adapter = CiceroAR7ScenarioAdapter(
+        _adapter_configuration(resources, policy, executor=executor), _runner=runner
+    )
+    (output,) = adapter((scenario,), output_specs=OutputSpecs((TEMPERATURE,)))
+
+    assert output.all_succeeded
+    assert received == [executor]
 
 
 @pytest.fixture
@@ -297,7 +317,7 @@ def test_ar7_adapter_runs_through_public_runner_in_order(scenario_setup, fake_ve
         args[1][0]["Index"] = "changed"
         return result
 
-    adapter = CiceroAR7Adapter(_adapter_configuration(resources, policy, n_workers=9), _runner=runner)
+    adapter = CiceroAR7ScenarioAdapter(_adapter_configuration(resources, policy, n_workers=9), _runner=runner)
     results = run_ar7_scenarios(
         (scenario, scenario.copy()),
         adapters=(adapter,),
@@ -313,7 +333,7 @@ def test_ar7_adapter_runs_through_public_runner_in_order(scenario_setup, fake_ve
             "caller-scenario"
         ]
     assert calls == [4]
-    assert fake_version_check == ["2.1.3"]
+    assert fake_version_check == ["2.1.5"]
     assert_frame_equal(scenario, before)
     assert resources.load_configurations()[0]["Index"] == "first"
 
@@ -355,13 +375,13 @@ def test_complete_ar7_input_runs_through_public_runner_with_checks(
     policy = replace(
         policy, boundary_tolerances={component: (0.0, 0.0) for component in components}
     )
-    adapter = CiceroAR7Adapter(_adapter_configuration(resources, policy), _runner=_fake_runner)
+    adapter = CiceroAR7ScenarioAdapter(_adapter_configuration(resources, policy), _runner=_fake_runner)
     results = run_ar7_scenarios(
         (scenario,), adapters=(adapter,), output_specs=OutputSpecs((TEMPERATURE,))
     )
     results.raise_if_any_failed()
     assert results[0].outputs[0].members[0].ensemble_member == "member"
-    assert fake_version_check == ["2.1.3"]
+    assert fake_version_check == ["2.1.5"]
 
 
 def test_adapter_records_conversion_failure_for_only_the_affected_member(
@@ -377,7 +397,7 @@ def test_adapter_records_conversion_failure_for_only_the_affected_member(
         result.loc[result["run_id"] == "first", "unit"] = "invalid"
         return result
 
-    adapter = CiceroAR7Adapter(_adapter_configuration(resources, policy), _runner=runner)
+    adapter = CiceroAR7ScenarioAdapter(_adapter_configuration(resources, policy), _runner=runner)
     (output,) = adapter((scenario,), output_specs=OutputSpecs((TEMPERATURE,)))
     assert not output.members[0].succeeded
     assert output.members[1].succeeded
@@ -386,10 +406,10 @@ def test_adapter_records_conversion_failure_for_only_the_affected_member(
 def test_adapter_requires_expected_resource_hashes_and_model_version(scenario_setup):
     resources, policy, scenario = scenario_setup
     checksums = {name: entry["sha256"] for name, entry in resources.manifest().items()}
-    without_hashes = CiceroAR7Adapter(CiceroAdapterConfiguration(resources, policy))
+    without_hashes = CiceroAR7ScenarioAdapter(CiceroAdapterConfiguration(resources, policy))
     with pytest.raises(ValueError, match="checksums.*required"):
         without_hashes((scenario,), output_specs=OutputSpecs((TEMPERATURE,)))
-    without_version = CiceroAR7Adapter(
+    without_version = CiceroAR7ScenarioAdapter(
         CiceroAdapterConfiguration(resources, policy, expected_resource_sha256=checksums)
     )
     with pytest.raises(ValueError, match="model_version"):
@@ -398,7 +418,7 @@ def test_adapter_requires_expected_resource_hashes_and_model_version(scenario_se
 
 def test_adapter_rechecks_resources_even_when_checks_are_disabled(scenario_setup):
     resources, policy, scenario = scenario_setup
-    adapter = CiceroAR7Adapter(
+    adapter = CiceroAR7ScenarioAdapter(
         _adapter_configuration(resources, policy, run_checks=False), _runner=_fake_runner
     )
     Path(resources.natural_ch4).write_bytes(b"changed")
@@ -409,22 +429,22 @@ def test_adapter_rechecks_resources_even_when_checks_are_disabled(scenario_setup
 def test_adapter_validates_configuration_type_and_policy(scenario_setup):
     resources, _, _ = scenario_setup
     with pytest.raises(TypeError, match="CiceroAdapterConfiguration"):
-        CiceroAR7Adapter(object())
+        CiceroAR7ScenarioAdapter(object())
     with pytest.raises(TypeError, match="CiceroScenarioPolicy"):
-        CiceroAR7Adapter(CiceroAdapterConfiguration(resources, object()))
+        CiceroAR7ScenarioAdapter(CiceroAdapterConfiguration(resources, object()))
 
 
 def test_adapter_rejects_duplicate_string_member_ids(scenario_setup, fake_version_check):
     resources, policy, scenario = scenario_setup
     Path(resources.posterior).write_text('[{"Index": 1}, {"Index": "1"}]', encoding="utf-8")
-    adapter = CiceroAR7Adapter(_adapter_configuration(resources, policy), _runner=_fake_runner)
+    adapter = CiceroAR7ScenarioAdapter(_adapter_configuration(resources, policy), _runner=_fake_runner)
     with pytest.raises(ValueError, match="not unique"):
         adapter((scenario,), output_specs=OutputSpecs((TEMPERATURE,)))
 
 
 def test_adapter_checks_output_requests_and_input_types(scenario_setup, fake_version_check):
     resources, policy, scenario = scenario_setup
-    adapter = CiceroAR7Adapter(_adapter_configuration(resources, policy), _runner=_fake_runner)
+    adapter = CiceroAR7ScenarioAdapter(_adapter_configuration(resources, policy), _runner=_fake_runner)
     with pytest.raises(ValueError, match="Unsupported output"):
         adapter((scenario,), output_specs=OutputSpecs(("unknown",)))
     with pytest.raises(TypeError, match="must be a tuple"):
@@ -436,7 +456,7 @@ def test_adapter_checks_output_requests_and_input_types(scenario_setup, fake_ver
 
 def test_adapter_rejects_reserved_and_unnamed_metadata(scenario_setup, fake_version_check, monkeypatch):
     resources, policy, scenario = scenario_setup
-    adapter = CiceroAR7Adapter(_adapter_configuration(resources, policy), _runner=_fake_runner)
+    adapter = CiceroAR7ScenarioAdapter(_adapter_configuration(resources, policy), _runner=_fake_runner)
     reserved = scenario.copy()
     reserved.index.names = ["variable", "unit", "run_id"]
     with pytest.raises(ValueError, match="Reserved metadata"):
@@ -450,7 +470,7 @@ def test_adapter_rejects_reserved_and_unnamed_metadata(scenario_setup, fake_vers
 
 def test_adapter_can_skip_optional_output_checks(scenario_setup, fake_version_check):
     resources, policy, scenario = scenario_setup
-    adapter = CiceroAR7Adapter(
+    adapter = CiceroAR7ScenarioAdapter(
         _adapter_configuration(resources, policy, run_checks=False), _runner=_fake_runner
     )
     (output,) = adapter((scenario,), output_specs=OutputSpecs((TEMPERATURE,)))
@@ -463,6 +483,6 @@ def test_native_batch_error_propagates(scenario_setup, fake_version_check):
     def runner(*args):
         raise RuntimeError("native failure")
 
-    adapter = CiceroAR7Adapter(_adapter_configuration(resources, policy), _runner=runner)
+    adapter = CiceroAR7ScenarioAdapter(_adapter_configuration(resources, policy), _runner=runner)
     with pytest.raises(RuntimeError, match="native failure"):
         adapter((scenario,), output_specs=OutputSpecs((TEMPERATURE,)))

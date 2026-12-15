@@ -3,8 +3,8 @@ from dataclasses import FrozenInstanceError
 import pandas as pd
 import pytest
 
-from openscm_runner.adapters.ciceroscm import scenario as cicero_scenario
-from openscm_runner.adapters.ciceroscm.scenario import (
+from openscm_runner.adapters.ciceroscm_ar7 import scenario as cicero_scenario
+from openscm_runner.adapters.ciceroscm_ar7.scenario import (
     CiceroScenarioPolicy,
     read_concentrations,
     read_emissions_csv,

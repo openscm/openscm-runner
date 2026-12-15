@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_series_equal
 
-from openscm_runner.adapters.ciceroscm.land_use_forcing import AFOLULandUseForcing
+from openscm_runner.adapters.ciceroscm_ar7.land_use_forcing import AFOLULandUseForcing
 
 pytestmark = pytest.mark.ciceroscm
 
