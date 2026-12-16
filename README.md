@@ -101,6 +101,10 @@ Additional dependencies can be installed using
     # (MAGICC itself is not installed, see the MAGICC AR6 adapters' docs)
     pip install 'openscm-runner[magicc-ar6]'
 
+    # To add the dependencies of the SCM4OPT adapters
+    # (this installs SCM4OPT itself, with its data)
+    pip install 'openscm-runner[scm4opt-v4]'
+
     # To add all optional dependencies
     pip install 'openscm-runner[full]'
     ```

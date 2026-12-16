@@ -16,8 +16,13 @@ which we keep so that the physics are those the ensemble was calibrated with:
 
 - CO2 (284.29727 ppm) and N2O (271.57 ppb) are exactly CMIP7's.
   CH4 is CMIP7's for members with the Myhre et al. (1998) CH4 forcing (798.80 ppb),
-  2.4 ppb lower for members with the Etminan et al. (2016) one
-  (SCM4OPT's CH4 inputs are relative to one baseline for both).
+  2.4 ppb lower for members with the Etminan et al. (2016) one (796.39 ppb).
+  These experiments take no CH4 input: this is the state each member holds
+  for the whole run. SCM4OPT's CH4 inputs are anomalies relative to one baseline,
+  which each member adds to the reference concentration of its own CH4 forcing formula.
+  The CH4 forcing is zero for both (it is relative to this state).
+- CF4 is 0.01 ppt above SCM4OPT's reference (34.04 ppt),
+  a constant forcing of 1e-6 W/m^2.
 - Some forcing terms start slightly off this state:
   the stratospheric ozone forcing (its lagged N2O and halogen terms
   start from SCM4OPT's own 1850 state) settles within about ten years
@@ -25,9 +30,10 @@ which we keep so that the physics are those the ensemble was calibrated with:
   and the tropospheric ozone forcing is -0.01 W/m^2 in the first 1/6-year step
   (gone within a year).
 
-So with CO2 held at its pre-industrial value, the CO2 forcing is exactly zero
-but the temperature isn't exactly zero: it stays within 2e-3 K
-(over 500 years, every member).
+So with CO2 held at its pre-industrial value
+(i.e. everything held at the RCMIP phase 3 1850 state),
+the CO2 forcing is exactly zero but the temperature isn't exactly zero:
+it stays within 2e-3 K (over 500 years, every member; 3e-4 K for the median member).
 SCM4OPT's chemistry stays on, so CO2-driven warming still changes,
 e.g., the tropospheric ozone forcing (see decisions B16 and B18).
 """
