@@ -4313,7 +4313,7 @@ wheels = [
 
 [[package]]
 name = "scm4opt"
-version = "4.3.1"
+version = "4.3.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
@@ -4325,9 +4325,9 @@ dependencies = [
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
     { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8c/a0/4b6ffef9b711b15ee622d1eb3bdfa1248e91bc2508f3b64648f32682b547/scm4opt-4.3.1.tar.gz", hash = "sha256:3bf303782594e2fd80610fa19f61d3af481584c3c0196f9cfbfd3602a0c16118", size = 9286034, upload-time = "2026-12-10T01:19:43.596Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/96/b7/a7dd2dd4117be333b849e537b1364e64af5561b8d5f6e99e7425fb534252/scm4opt-4.3.2.tar.gz", hash = "sha256:599761657a2705fc70c692c2dce6e2a657e031f79cf33cd80de4d7c24e0ace0f", size = 9287097, upload-time = "2026-12-16T06:35:25.959Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5c/c1/0c8564a226b464cab2444a82cb8e292944c0df730386e7a0d398f5f5e120/scm4opt-4.3.1-py3-none-any.whl", hash = "sha256:bb00863c0140fc08d49cc0aa0d7ea0abebcf8507634f0cbc1a6cba0af609384c", size = 9348687, upload-time = "2026-12-10T01:19:41.338Z" },
+    { url = "https://files.pythonhosted.org/packages/35/bd/e6cf5aaccf1ad2906eae405fbf3c345c26d363580fabfdc8b467ef412822/scm4opt-4.3.2-py3-none-any.whl", hash = "sha256:30b703bb3336d8fbfa5d85aa0c0aeb8280d2b65e26af0a17107c723e1d4f15b9", size = 9349761, upload-time = "2026-12-16T06:35:22.684Z" },
 ]
 
 [[package]]

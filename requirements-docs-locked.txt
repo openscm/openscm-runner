@@ -460,7 +460,7 @@ scipy==1.17.1 ; python_full_version == '3.11.*'
     # via scm4opt
 scipy==1.18.1 ; python_full_version >= '3.12'
     # via scm4opt
-scm4opt==4.3.1
+scm4opt==4.3.2
     # via openscm-runner
 send2trash==2.1.0
     # via jupyter-server
