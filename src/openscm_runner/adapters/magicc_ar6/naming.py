@@ -440,12 +440,29 @@ OUTPUT_VARIABLES: dict[str, str] = {
     "Atmospheric Concentrations|CH4": "DAT_CH4_CONC",
     "Atmospheric Concentrations|N2O": "DAT_N2O_CONC",
     "Heat Uptake": "DAT_HEATUPTAKE_EBALANCE_TOTAL",
+    "Surface Air Ocean Blended Temperature Change": "DAT_SURFACE_MIXEDLAYERTEMP",
+    "Heat Content": "DAT_HEATCONTENT_EBALANCE_TOTAL",
+    "Heat Content|Ocean": "DAT_HEATCONTENT_AGGREG_TOTAL",
 }
 """
 Output variables we know how to get from MAGICC, and MAGICC's name for each
 
 The units come from MAGICC's output
 (see [MAGICC_OUTPUT_UNITS][(m).]).
+
+Notes on some of the outputs:
+
+- `"Surface Air Temperature Change"` is GSAT
+  and `"Surface Air Ocean Blended Temperature Change"` is GMST
+  (air temperature over land, sea-surface temperature over the ocean).
+  The mapping of MAGICC's `SURFACE_MIXEDLAYERTEMP` to GMST is pymagicc's
+  (`pymagicc.definitions`).
+- `"Heat Content"` is the change in the total heat content of the Earth system
+  (ocean, land, atmosphere, ice; MAGICC's energy balance)
+  and `"Heat Content|Ocean"` is the change in ocean heat content only
+  (pymagicc maps `HEATCONTENT_AGGREG_TOTAL` to `"Heat Content|Ocean"`).
+  In MAGICC v7.5.3's AR6 setup, the ocean has about 91% of the total.
+  MAGICC writes both in `10^22 J`.
 
 Which outputs (and names) every adapter must support
 is still to be agreed (decision [A7][a7]).

@@ -15,6 +15,7 @@ from https://magicc.org/download/magicc7 after logging in.
 Implemented:
 
 - AR6 scenarios, including anthropogenic-only and CO2-forcing-only versions
+- AR6-style emissions from 1750 (emissions-driven for the whole run)
 - ERF-driven experiments starting from equilibrium
 
 /// note | We probably won't implement any more adapters for MAGICC AR6
@@ -25,9 +26,10 @@ takes a lot of setup).
 So these are likely the only adapters there will be for MAGICC AR6.
 In particular, there won't be an AR7 scenario adapter
 ([MAGICCAR6AdapterAR7Scenario][(p).] raises `NotImplementedError`).
-The exception: we could do an adapter for an experiment starting in 1750
-if we needed it (that is how MAGICC v7.5.3 was set up to run,
-so it would be much easier than the CMIP-style runs).
+The exception is runs starting in 1750
+(that is how MAGICC v7.5.3 was set up to run,
+so it is much easier than the CMIP-style runs):
+[MAGICCAR6AdapterAR6EmissionsInput1750Start][(p).] does this.
 ///
 
 /// warning | MAGICC is run in temporary directories
@@ -42,7 +44,7 @@ set the `TMPDIR` environment variable before starting Python.
 Layers:
 
 - `base`: the configuration and running shared by the adapters
-- `ar_scenarios`, `erf`: the adapters
+- `ar_scenarios`, `ar6_emissions_input_1750_start`, `erf`: the adapters
 - `naming`: translating our names and units to and from MAGICC's
 - `running`: runs the MAGICC executable (serially or in parallel),
   knows nothing about experiments
@@ -52,6 +54,9 @@ Layers:
 - `download`: getting MAGICC and the distribution from magicc.org
 """
 
+from .ar6_emissions_input_1750_start import (
+    MAGICCAR6AdapterAR6EmissionsInput1750Start,
+)
 from .ar_scenarios import (
     MAGICCAR6AdapterAR6Scenario,
     MAGICCAR6AdapterAR6ScenarioAnthropogenicOnly,
@@ -70,6 +75,7 @@ from .download import (
 from .erf import MAGICCAR6AdapterERFDrivenFromEquilibrium
 
 __all__ = [
+    "MAGICCAR6AdapterAR6EmissionsInput1750Start",
     "MAGICCAR6AdapterAR6Scenario",
     "MAGICCAR6AdapterAR6ScenarioAnthropogenicOnly",
     "MAGICCAR6AdapterAR6ScenarioCO2ForcingOnly",
