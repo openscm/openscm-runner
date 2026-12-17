@@ -142,7 +142,7 @@ jobs:
           # Coverage excludes the adapters (each adapter job checks its own coverage).
           # `--cov-fail-under=0` stops pytest-cov applying the threshold
           # to the whole package, `coverage report` does the check.
-          uv run --group tests pytest -r a -v src tests --doctest-modules --doctest-report ndiff --cov=openscm_runner --cov-report= --cov-fail-under=0 -m "not magicc_ar6 and not slow"
+          uv run --group tests pytest -r a -v src tests --doctest-modules --doctest-report ndiff --cov=openscm_runner --cov-report= --cov-fail-under=0 -m "not magicc_ar6 and not ciceroscm and not slow"
           uv run --group tests coverage report --omit='*/adapters/*'
           uv run --group tests coverage xml --omit='*/adapters/*'
       - name: Upload coverage reports to Codecov with GitHub Action
@@ -216,6 +216,30 @@ jobs:
           uv run --group tests --extra magicc-ar6 pytest -m "magicc_ar6" -r a -v src tests --doctest-modules --doctest-report ndiff --cov=openscm_runner --cov-report= --cov-fail-under=0
           uv run --group tests coverage report --include='*/adapters/magicc_ar6/*' --show-missing --skip-covered --fail-under=100
 
+  tests-ciceroscm:
+    name: Test CICERO-SCM (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: "ubuntu-latest"
+            python-version: "3.10"
+          - os: "ubuntu-latest"
+            python-version: "3.14"
+          - os: "macos-26"
+            python-version: "3.14"
+    runs-on: "${{ matrix.os }}"
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+        with:
+          python-version: ${{ matrix.python-version }}
+          uv-dependency-install-flags: "--group tests --extra ciceroscm"
+      - name: Run CICERO-SCM tests
+        run: make test-ciceroscm
+
   tests-resolution-strategies:
     strategy:
       fail-fast: false
@@ -266,7 +290,7 @@ jobs:
         run: |
           # The shared tests only (no adapter groups' tests, no slow tests).
           # Keep `-m` consistent with `addopts` in `pyproject.toml`.
-          uv run --no-sync pytest tests -r a -v -m "not magicc_ar6 and not slow"
+          uv run --no-sync pytest tests -r a -v -m "not magicc_ar6 and not ciceroscm and not slow"
 
   tests-without-extras:
     # Run the tests without installing extras.

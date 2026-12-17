@@ -64,3 +64,6 @@ repos:
       - id: uv-export
         name: export-requirements-magicc-ar6
         args: ["-o", "requirements-magicc-ar6-locked.txt", "--no-hashes", "--no-dev", "--no-emit-project", "--extra", "magicc-ar6"]
+      - id: uv-export
+        name: export-requirements-ciceroscm
+        args: ["-o", "requirements-ciceroscm-locked.txt", "--no-hashes", "--no-dev", "--no-emit-project", "--extra", "ciceroscm"]
