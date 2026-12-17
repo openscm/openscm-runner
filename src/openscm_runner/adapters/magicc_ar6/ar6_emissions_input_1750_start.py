@@ -31,13 +31,17 @@ How the runs are set up:
     - CH4 and N2O: MAGICC derives (constant) natural emissions
       from the budget over 10 years
       (MAGICC's concentrations and lifetimes and the input's emissions).
-      By default, this is the budget over the last 10 years of the spin-up
+      We use the budget over the last 10 years of the spin-up
       ([PRE_INDUSTRIAL_BUDGET_YEAR][(m).]),
       so the natural emissions balance the 1750 concentrations
-      with the input's 1750 emissions
-      ([MAGICCAR6AdapterAR6EmissionsInput1750Start.natural_ch4_n2o_balance][(m).]).
+      with the input's 1750 emissions.
       AR6 uses budgets over 1995-2004 (CH4) and 1982-1991 (N2O),
-      which you can choose instead, see the warning below.
+      when MAGICC is concentration-driven.
+      We don't use these: they make the natural emissions depend on
+      the input's emissions in those years
+      (e.g. with emissions held at their 1750 values,
+      the natural emissions are the whole of the recent budget,
+      so CH4 and N2O jump to roughly their recent levels within decades).
     - Halogenated gases: MAGICC has no natural emissions for these,
       so the input's emissions are totals (including natural emissions,
       e.g. of CH3Cl and CH3Br, as in AR6 scenarios).
@@ -120,10 +124,10 @@ MAGICC's carbon cycle and its natural CH4 and N2O emissions
 N2O is the biggest difference.
 MAGICC's AR6 N2O lifetime and historical emissions can't reproduce
 both a pre-industrial balance and the historical rise:
-with natural emissions balancing pre-industrial (the default),
-N2O is about 15 ppb too high in 2014,
-with AR6's budget years it is about 19 ppb too low in 2014
-(and falls by about 20 ppb from 1750 to 1900).
+with natural emissions balancing pre-industrial (as here),
+N2O is about 15 ppb too high in 2014
+(with AR6's budget years, it would be about 19 ppb too low in 2014
+and fall by about 20 ppb from 1750 to 1900).
 The calibration (the AR6 probabilistic distribution) was constrained
 with the AR6 (concentration-driven history) setup, not this one.
 See `NOTES.md` in the FACTS fair2-climate prototype for numbers.
@@ -159,9 +163,6 @@ but:
 
 With RCMIP's 1750 emissions, temperature drifts by about +0.14 K by 2014
 and +0.2 K by 2300 (median over 20 members), almost all from the aerosols.
-With AR6's CH4 and N2O budget years, CH4 and N2O jump to roughly
-their recent levels within decades (the natural emissions are then
-the whole recent budget).
 See `NOTES.md` in the FACTS fair2-climate prototype for numbers.
 ///
 
@@ -180,7 +181,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
+from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 import numpy as np
 import pandas as pd
@@ -339,18 +340,12 @@ MAGICC_START_YEAR = START_YEAR - SPIN_UP_YEARS
 
 PRE_INDUSTRIAL_BUDGET_YEAR = START_YEAR - 1
 """
-Last year of the CH4 and N2O budgets if natural emissions balance pre-industrial
+Last year of the CH4 and N2O budgets (natural emissions balance pre-industrial)
 
 MAGICC derives natural CH4 and N2O emissions from the budget over the
 10 years to this year (`CH4_LASTBUDGETYEAR`, `N2O_LASTBUDGETYEAR`),
 i.e. over spin-up years (1740-1749), when everything is at its 1750 value.
 """
-
-AR6_BUDGET_YEARS: dict[str, int] = {
-    "ch4_lastbudgetyear": 2004,
-    "n2o_lastbudgetyear": 1991,
-}
-"""AR6's (MAGICC's default) last CH4 and N2O budget years"""
 
 SPIN_UP_ZERO_EMISSIONS: tuple[str, ...] = ("CO2I", "CO2B")
 """
@@ -1128,7 +1123,6 @@ def make_ar6_emissions_input_1750_start_experiments(
     *,
     output_variables: Mapping[str, str],
     installation: MAGICCInstallation,
-    natural_ch4_n2o_balance: Literal["pre-industrial", "ar6"] = "pre-industrial",
     zero_natural_forcing: bool = False,
 ) -> list[MAGICCAR6Experiment]:
     """
@@ -1147,10 +1141,6 @@ def make_ar6_emissions_input_1750_start_experiments(
 
     installation
         MAGICC installation (the source of the history files)
-
-    natural_ch4_n2o_balance
-        What MAGICC's natural CH4 and N2O emissions balance
-        (see [MAGICCAR6AdapterAR6EmissionsInput1750Start.natural_ch4_n2o_balance][(m).])
 
     zero_natural_forcing
         Whether to set solar and volcanic forcing to zero (for testing only)
@@ -1178,15 +1168,6 @@ def make_ar6_emissions_input_1750_start_experiments(
         # so no natural forcing before 1750
         zero_settings=NATURAL_FORCING_SETTINGS,
     )
-    if natural_ch4_n2o_balance == "pre-industrial":
-        budget_settings = {
-            "ch4_lastbudgetyear": PRE_INDUSTRIAL_BUDGET_YEAR,
-            "n2o_lastbudgetyear": PRE_INDUSTRIAL_BUDGET_YEAR,
-        }
-    elif natural_ch4_n2o_balance == "ar6":
-        budget_settings = AR6_BUDGET_YEARS
-    else:  # pragma: no cover
-        raise NotImplementedError(natural_ch4_n2o_balance)
 
     experiments = []
     for inp in inputs:
@@ -1250,7 +1231,9 @@ def make_ar6_emissions_input_1750_start_experiments(
                         f"{group}_switchfromconc2emis_year": MAGICC_START_YEAR
                         for group in GAS_GROUPS
                     },
-                    **budget_settings,
+                    # Natural CH4 and N2O emissions balance pre-industrial
+                    "ch4_lastbudgetyear": PRE_INDUSTRIAL_BUDGET_YEAR,
+                    "n2o_lastbudgetyear": PRE_INDUSTRIAL_BUDGET_YEAR,
                     # Everything is relative to the (held) spin-up state
                     "rf_initialization_method": "JUMPSTART",
                     "rf_preind_referenceyr": MAGICC_START_YEAR,
@@ -1289,29 +1272,6 @@ class MAGICCAR6AdapterAR6EmissionsInput1750Start:
     configuration: MAGICCAR6AdapterConfiguration
     """Configuration to run with"""
 
-    natural_ch4_n2o_balance: Literal["pre-industrial", "ar6"] = "pre-industrial"
-    """
-    What MAGICC's natural CH4 and N2O emissions balance
-
-    MAGICC derives (constant) natural CH4 and N2O emissions
-    from the budget over 10 years
-    (MAGICC's concentrations, lifetimes and the input's emissions).
-
-    - `"pre-industrial"`: the budget over the spin-up (1740-1749),
-      when the concentrations and emissions are held at their 1750 values.
-      So with emissions held at their 1750 values, CH4 and N2O don't drift.
-      Historical concentrations follow from the input's emissions,
-      with MAGICC's AR6 parameters (which weren't calibrated for this,
-      see the warning in the module docstring).
-    - `"ar6"`: AR6's budget years (1995-2004 for CH4, 1982-1991 for N2O).
-      The natural emissions balance MAGICC's historical concentrations
-      with the input's emissions in those years.
-      So they depend on the input's emissions in those years
-      and, e.g., with emissions held at their 1750 values,
-      the natural emissions are far too high
-      (they make up the whole of the recent budget).
-    """
-
     testing_only_zero_natural_forcing: bool = False
     """
     Set solar and volcanic forcing to zero (for testing only)
@@ -1340,7 +1300,6 @@ class MAGICCAR6AdapterAR6EmissionsInput1750Start:
                 output_specs.output_variables, SUPPORTED_OUTPUT_VARIABLES
             ),
             installation=self.configuration.installation,
-            natural_ch4_n2o_balance=self.natural_ch4_n2o_balance,
             zero_natural_forcing=self.testing_only_zero_natural_forcing,
         )
 
