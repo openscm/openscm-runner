@@ -51,8 +51,14 @@ magicc-ar6 = [
     # Same minimum as pooch
     "requests>=2.19.0",
 ]
+# What the FaIR v2.1.4 (calibration v1.2.0) adapters import
+# (lazily, see `openscm_runner.optional_dependencies`)
+fair-v2-1-4-calibration-v1-2-0 = [
+    "fair==2.1.4",
+    "openscm-units>=0.6.0",
+]
 full = [
-    "openscm-runner[magicc-ar6]",
+    "openscm-runner[magicc-ar6,fair-v2-1-4-calibration-v1-2-0]",
 ]
 
 [dependency-groups]
