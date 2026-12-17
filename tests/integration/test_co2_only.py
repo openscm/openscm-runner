@@ -62,6 +62,9 @@ def make_flat10_co2_emissions() -> pd.DataFrame:
 @pytest.mark.parametrize(
     "run, input_kwarg, make_input, make_adapter",
     # No adapters implement CO2-only experiments yet.
+    # SCM4OPT's CO2-only adapters aren't included:
+    # its chemistry stays on, so CO2-driven warming also changes the ozone forcing
+    # (and, through the Etminan formulas, the N2O forcing), see decision B16.
     # Add one case per adapter, e.g.
     #
     # pytest.param(

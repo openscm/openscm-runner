@@ -9,6 +9,7 @@ See https://oprypin.github.io/mkdocs-literate-nav/
     - [Implementing an adapter](how-to-guides/implementing-an-adapter.md)
 - [Tutorials](tutorials/index.md)
     - [Running MAGICC AR6](tutorials/running-magicc-ar6.py)
+    - [Running SCM4OPT v4](tutorials/running-scm4opt-v4.py)
 - [Further background](further-background/index.md)
     - [Architecture](further-background/architecture.md)
     - [Decisions](further-background/decisions.md)
