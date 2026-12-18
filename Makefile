@@ -53,6 +53,11 @@ test-magicc-ar6:  ## run the MAGICC AR6 adapter tests (including the slow ones)
 	uv run --group tests --extra magicc-ar6 pytest -m "magicc_ar6" src tests -r a -v --doctest-modules --doctest-report ndiff --cov=openscm_runner --cov-report= --cov-fail-under=0
 	uv run --group tests coverage report --include='*/adapters/magicc_ar6/*' --show-missing --skip-covered --fail-under=100
 
+.PHONY: test-fair-v2
+test-fair-v2:  ## run the FaIR v2 adapter tests (including the slow ones)
+	uv run --group tests --extra fair-v2 pytest -m "fair_v2" src tests -r a -v --doctest-modules --doctest-report ndiff --cov=openscm_runner --cov-report= --cov-fail-under=0
+	uv run --group tests coverage report --include='*/adapters/fair_v2/*' --show-missing --skip-covered --fail-under=100
+
 # Note on code coverage and testing:
 # You must specify cov=src.
 # Otherwise, funny things happen when doctests are involved.

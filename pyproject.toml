@@ -51,8 +51,22 @@ magicc-ar6 = [
     # Same minimum as pooch
     "requests>=2.19.0",
 ]
+# What the FaIR v2 adapters import (lazily, see `openscm_runner.optional_dependencies`)
+fair-v2 = [
+    # Lower bound only, as for every dependency
+    # (see docs/further-background/dependency-pinning-and-testing.md).
+    # The adapters check at runtime that FaIR is exactly the version they support
+    # (`openscm_runner.adapters.fair_v2.base.FAIR_VERSION`).
+    "fair>=2.2.5",
+    "openscm-units>=0.6.0",
+    "pandas-openscm>=0.9.0",
+    "pooch>=1.8.0",
+    # Same minimum as pooch
+    "requests>=2.19.0",
+]
 full = [
     "openscm-runner[magicc-ar6]",
+    "openscm-runner[fair-v2]",
 ]
 
 [dependency-groups]
@@ -171,11 +185,12 @@ addopts = [
     # and `.github/workflows/test-upstream-latest.yaml`.
     # Only one `-m` is used (the last one), so combine everything into one expression.
     "-m",
-    "not magicc_ar6 and not slow",
+    "not magicc_ar6 and not fair_v2 and not slow",
 ]
 markers = [
   "slow: slow tests (e.g. full ensembles), not run by default",
   "magicc_ar6: the MAGICC AR6 adapters' tests (they need MAGICC's AR6 setup, see docs/development/testing.md)",
+  "fair_v2: the FaIR v2 adapters' tests (they download the calibration from Zenodo)",
 ]
 
 

@@ -142,7 +142,7 @@ jobs:
           # Coverage excludes the adapters (each adapter job checks its own coverage).
           # `--cov-fail-under=0` stops pytest-cov applying the threshold
           # to the whole package, `coverage report` does the check.
-          uv run --group tests pytest -r a -v src tests --doctest-modules --doctest-report ndiff --cov=openscm_runner --cov-report= --cov-fail-under=0 -m "not magicc_ar6 and not slow"
+          uv run --group tests pytest -r a -v src tests --doctest-modules --doctest-report ndiff --cov=openscm_runner --cov-report= --cov-fail-under=0 -m "not magicc_ar6 and not fair_v2 and not slow"
           uv run --group tests coverage report --omit='*/adapters/*'
           uv run --group tests coverage xml --omit='*/adapters/*'
       - name: Upload coverage reports to Codecov with GitHub Action
@@ -216,6 +216,68 @@ jobs:
           uv run --group tests --extra magicc-ar6 pytest -m "magicc_ar6" -r a -v src tests --doctest-modules --doctest-report ndiff --cov=openscm_runner --cov-report= --cov-fail-under=0
           uv run --group tests coverage report --include='*/adapters/magicc_ar6/*' --show-missing --skip-covered --fail-under=100
 
+  # The FaIR v2 adapters' tests (unit, integration and acceptance).
+  # FaIR and the calibration are public (the calibration is downloaded from Zenodo),
+  # so this needs no secrets and runs for pull requests from forks too.
+  tests-fair-v2:
+    name: Test FaIR v2 (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Oldest and newest supported Python on Linux,
+          # plus macOS and Windows (FaIR is pure Python, but paths,
+          # the download cache and process pools differ between operating systems).
+          # `macos-26` is pinned rather than following the moving `macos-latest` label.
+          - os: "ubuntu-latest"
+            python-version: "3.10"
+          - os: "ubuntu-latest"
+            python-version: "3.14"
+          - os: "macos-26"
+            python-version: "3.14"
+          - os: "windows-latest"
+            python-version: "3.14"
+    runs-on: "${{ matrix.os }}"
+    defaults:
+      run:
+        # This might be needed for Windows
+        # and doesn't seem to affect unix-based systems so we include it.
+        # If you have better proof of whether this is needed or not,
+        # feel free to update.
+        shell: bash
+    # Locally, all the FaIR v2 tests take about 1 min
+    # (plus downloading the calibration the first time).
+    # Starting processes is slower on macOS and Windows (spawn), so leave plenty of room.
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+        with:
+          python-version: ${{ matrix.python-version }}
+          # Only this adapter group's extra
+          uv-dependency-install-flags: "--group tests --extra fair-v2"
+      - name: Find the calibration download directory
+        id: calibration-cache
+        run: |
+          # pooch's cache directory (see `openscm_runner.adapters.fair_v2.calibration`),
+          # which is different on each operating system,
+          # so ask pooch rather than writing out every case.
+          echo "path=$(uv run --no-sync python -c 'import pooch; print(pooch.os_cache("openscm-runner") / "fair-v2")')" >> "$GITHUB_OUTPUT"
+      - name: Cache the calibration download
+        uses: actions/cache@v4
+        with:
+          # Zenodo sometimes fails, so not downloading every time helps too.
+          path: ${{ steps.calibration-cache.outputs.path }}
+          # The calibrations' hashes are pinned in calibration.py
+          key: fair-v2-${{ runner.os }}-${{ hashFiles('src/openscm_runner/adapters/fair_v2/calibration.py') }}
+      - name: Run tests
+        run: |
+          # `--cov-fail-under=0` stops pytest-cov applying the threshold
+          # to the whole package, `coverage report` checks this group's modules.
+          uv run --group tests --extra fair-v2 pytest -m "fair_v2" -r a -v src tests --doctest-modules --doctest-report ndiff --cov=openscm_runner --cov-report= --cov-fail-under=0
+          uv run --group tests coverage report --include='*/adapters/fair_v2/*' --show-missing --skip-covered --fail-under=100
+
   tests-resolution-strategies:
     strategy:
       fail-fast: false
@@ -266,7 +328,7 @@ jobs:
         run: |
           # The shared tests only (no adapter groups' tests, no slow tests).
           # Keep `-m` consistent with `addopts` in `pyproject.toml`.
-          uv run --no-sync pytest tests -r a -v -m "not magicc_ar6 and not slow"
+          uv run --no-sync pytest tests -r a -v -m "not magicc_ar6 and not fair_v2 and not slow"
 
   tests-without-extras:
     # Run the tests without installing extras.

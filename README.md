@@ -101,6 +101,10 @@ Additional dependencies can be installed using
     # (MAGICC itself is not installed, see the MAGICC AR6 adapters' docs)
     pip install 'openscm-runner[magicc-ar6]'
 
+    # To add the dependencies of the FaIR v2 adapters, including FaIR itself
+    # (the calibration is downloaded from Zenodo, see the FaIR v2 adapters' docs)
+    pip install 'openscm-runner[fair-v2]'
+
     # To add all optional dependencies
     pip install 'openscm-runner[full]'
     ```
