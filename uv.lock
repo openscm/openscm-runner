@@ -2891,7 +2891,7 @@ all-dev = [
     { name = "mkdocstrings-python-xref", specifier = "==2.1.1" },
     { name = "mypy", specifier = "==2.4.1" },
     { name = "pandas-stubs", specifier = "==2.3.3.260113" },
-    { name = "pip", specifier = "==24.3.1" },
+    { name = "pip", specifier = "==26.2" },
     { name = "pre-commit", specifier = "==4.0.1" },
     { name = "properdocs", specifier = "==1.6.7" },
     { name = "pymdown-extensions", specifier = "==10.21.3" },
@@ -2909,7 +2909,7 @@ dev = [
     { name = "liccheck", specifier = "==0.9.2" },
     { name = "mypy", specifier = "==2.4.1" },
     { name = "pandas-stubs", specifier = "==2.3.3.260113" },
-    { name = "pip", specifier = "==24.3.1" },
+    { name = "pip", specifier = "==26.2" },
     { name = "pre-commit", specifier = "==4.0.1" },
     { name = "setuptools", specifier = "==75.6.0" },
     { name = "tomli", marker = "python_full_version < '3.11'", specifier = "==2.2.1" },
@@ -3481,11 +3481,11 @@ wheels = [
 
 [[package]]
 name = "pip"
-version = "24.3.1"
+version = "26.2"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/f4/b1/b422acd212ad7eedddaf7981eee6e5de085154ff726459cf2da7c5a184c1/pip-24.3.1.tar.gz", hash = "sha256:ebcb60557f2aefabc2e0f918751cd24ea0d56d8ec5445fe1807f1d2109660b99", size = 1931073, upload-time = "2024-10-27T18:35:56.354Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/db/96/e6f8e9d9d7b9cc4457092712a7e919c3186aa2c2fa9ffed2c5d29cc947e8/pip-26.2.tar.gz", hash = "sha256:2d8542afcc84cdd8e846c2b36b2861fad1da376dd98f8e7113e9108a3c331690", size = 1848845, upload-time = "2026-07-29T21:57:56.407Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ef/7d/500c9ad20238fcfcb4cb9243eede163594d7020ce87bd9610c9e02771876/pip-24.3.1-py3-none-any.whl", hash = "sha256:3790624780082365f47549d032f3770eeb2b1e8bd1f7b2e02dace1afa361b4ed", size = 1822182, upload-time = "2024-10-27T18:35:53.067Z" },
+    { url = "https://files.pythonhosted.org/packages/62/36/a3aed958d60531cb442b7ab4596cda7b3621cfb916f8ae1d6769795c7dc1/pip-26.2-py3-none-any.whl", hash = "sha256:931c303696af6fa3417112103b1cad26890e5a07eccb5b99783700e33f2b8aad", size = 1816475, upload-time = "2026-07-29T21:57:54.763Z" },
 ]
 
 [[package]]
