@@ -118,3 +118,15 @@ Candidates for "Next", not yet prioritised.
   If we use this, we should make it model agnostic
   rather than being so MAGICC specific
   (the script outputs MAGICC's names and units).
+- [](#w23){#w23}**W23** Take the acceptance tests' inputs from a shared source.
+  The CO2-concentration- and CO2-emission-driven acceptance tests
+  should use inputs that every model takes from the same place
+  (the RCMIP phase 3 inputs, see [W22][w22],
+  or the functions for pulling them being added with CICERO-SCM, [W02][w02]),
+  rather than input files supplied by each model team.
+  The same goes for the ERF-driven input,
+  which is already the same file for MAGICC AR6 and SCM4OPT v4.
+  Each adapter converts the shared inputs to its own conventions
+  in one documented place.
+  The SCM4OPT v4 tests switch once the shared source exists
+  (raised in [#126](https://github.com/openscm/openscm-runner/pull/126)).
