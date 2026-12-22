@@ -62,6 +62,7 @@ New decisions take the next free number in either series.
 | [](#b21){#b21}B21 | User documentation | What do we offer for getting started, running a specific model and running multiple models? And what should adapter implementers document about running their adapters? |
 | [](#b22){#b22}B22 | Form of the natural forcing input | ERF (as now) or something closer to what CMIP provides (solar irradiance, volcanic aerosol optical properties), and whether adapters may scale it (the prototype MAGICC AR6 CMIP adapters, removed before release (last in commit 95cc778), scaled it by each ensemble member's calibrated scaling and efficacy, as AR6 did). Related: what zero natural forcing means ([B19][b19]) |
 | [](#b23){#b23}B23 | The AR7 scenario experiment before AR7 history is defined | AR7's history and other forcings (e.g. volcanic) aren't defined yet, so the AR7 scenario experiment is unstable. Keep it, or remove it until they are defined? The experiments branching off CMIP historical ([B12][b12]) are well defined |
+| [](#b24){#b24}B24 | Testing strategy | Running all tests for all PRs is wasteful. We should add some logic so that we only run adapter tests when relevant files change, not for every PR. We might also want to be smarter about only running full tests on main, not for PRs. A general testing strategy review is probably a good idea. |
 
 ### A13
 
