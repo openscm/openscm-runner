@@ -21,6 +21,10 @@ which we keep so that the physics are those the ensemble was calibrated with:
   for the whole run. SCM4OPT's CH4 inputs are anomalies relative to one baseline,
   which each member adds to the reference concentration of its own CH4 forcing formula.
   The CH4 forcing is zero for both (it is relative to this state).
+  So for the Etminan members this state is 2.4 ppb of CH4 below
+  a setup with CMIP7's pre-industrial CH4 prescribed.
+  We keep the per-member baselines because they are part of the tuned calibration;
+  a future calibration (e.g. for an AR7 assessment) would use one CMIP7 baseline.
 - CF4 is 0.01 ppt above SCM4OPT's reference (34.04 ppt),
   a constant forcing of 1e-6 W/m^2.
 - Some forcing terms start slightly off this state:
