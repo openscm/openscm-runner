@@ -132,7 +132,7 @@ isoduration==20.11.0
     # via jsonschema
 jedi==0.20.0
     # via ipython
-jinja2==3.1.5
+jinja2==3.1.6
     # via
     #   jupyter-server
     #   jupyterlab
