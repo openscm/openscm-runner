@@ -84,5 +84,5 @@ typing-extensions==4.16.0 ; python_full_version >= '3.15'
     #   pint
 tzdata==2026.2 ; python_full_version < '3.11' or sys_platform == 'emscripten' or sys_platform == 'win32'
     # via pandas
-urllib3==2.7.0
+urllib3==2.8.0
     # via requests
