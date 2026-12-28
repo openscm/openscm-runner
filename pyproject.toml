@@ -88,7 +88,7 @@ docs = [
     "mkdocstrings-python-xref==2.1.1",
     "mkdocstrings-python==2.0.3",
     "properdocs==1.6.7",
-    "pymdown-extensions==10.21.3",
+    "pymdown-extensions==11.0.1",
     "ruff==0.15.12",
     "jupyterlab==4.4.5",
     "jupytext==1.17.2",
