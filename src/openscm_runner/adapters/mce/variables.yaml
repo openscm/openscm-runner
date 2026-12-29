@@ -1,0 +1,91 @@
+Atmospheric Concentrations|CO2:
+  name: cco2
+  unit: ppm
+  expression:
+    - cco2
+Heat Uptake:
+  name: rtnt
+  unit: ZJ/yr
+  expression:
+    - rtnt
+Surface Air Temperature Change:
+  name: tas
+  unit: K
+  expression:
+    - tas
+Effective Radiative Forcing:
+  name: erf
+  unit: W/m^2
+  expression:
+    - erf
+Effective Radiative Forcing|Anthropogenic:
+  name: erf|ant
+  unit: W/m^2
+  expression:
+    - erf
+    - erf|solar
+    - erf|volcanic
+    - '+'
+    - '-'
+Effective Radiative Forcing|CO2:
+  name: erf|CO2
+  unit: W/m^2
+  expression:
+    - erf|CO2
+Effective Radiative Forcing|CH4:
+  name: erf|CH4
+  unit: W/m^2
+  expression:
+    - erf|CH4
+Effective Radiative Forcing|N2O:
+  name: erf|N2O
+  unit: W/m^2
+  expression:
+    - erf|N2O
+Effective Radiative Forcing|Ozone:
+  name: erf|O3
+  unit: W/m^2
+  expression:
+    - erf|O3
+Effective Radiative Forcing|Aerosols:
+  name: erf|aerosol
+  unit: W/m^2
+  expression:
+    - erf|aerosol_cloud
+    - erf|aerosol_radiation
+    - '+'
+Effective Radiative Forcing|F-Gases:
+  name: erf|f_gases
+  unit: W/m^2
+  expression:
+    - erf|f_gases
+Effective Radiative Forcing|Montreal Protocol Halogen Gases:
+  name: erf|montreal_gases
+  unit: W/m^2
+  expression:
+    - erf|montreal_gases
+Effective Radiative Forcing|Land-use Change:
+  name: erf|land_use
+  unit: W/m^2
+  expression:
+    - erf|land_use
+Effective Radiative Forcing|Solar:
+  name: erf|solar
+  unit: W/m^2
+  expression:
+    - erf|solar
+Effective Radiative Forcing|Volcanic:
+  name: erf|volcanic
+  unit: W/m^2
+  expression:
+    - erf|volcanic
+Atmospheric Concentrations|CH4:
+  name: conc_CH4
+  unit: ppb
+  expression:
+    - conc_CH4
+Atmospheric Concentrations|N2O:
+  name: conc_N2O
+  unit: ppb
+  expression:
+    - conc_N2O
